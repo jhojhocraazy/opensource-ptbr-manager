@@ -1,0 +1,28 @@
+[submodule "better-lyrics"]
+	path = better-lyrics
+	url = https://github.com/jhojhocraazy/better-lyrics.git
+	branch = master
+[submodule "BitChord"]
+	path = BitChord
+	url = https://github.com/jhojhocraazy/BitChord.git
+	branch = main
+[submodule "DNSToggle"]
+	path = DNSToggle
+	url = https://github.com/jhojhocraazy/DNSToggle.git
+	branch = main
+[submodule "NuvioMobile"]
+	path = NuvioMobile
+	url = https://github.com/jhojhocraazy/NuvioMobile.git
+	branch = cmp-rewrite
+[submodule "TizenTube"]
+	path = TizenTube
+	url = https://github.com/jhojhocraazy/TizenTube.git
+	branch = main
+[submodule "torbox-app"]
+	path = torbox-app
+	url = https://github.com/jhojhocraazy/torbox-app.git
+	branch = main
+[submodule "ytdlnis"]
+	path = ytdlnis
+	url = https://github.com/jhojhocraazy/ytdlnis.git
+	branch = main
