@@ -1,47 +1,47 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-14T18:52:51.3185951-03:00",
+  "updatedAt": "2026-11-16T12:29:41.1375409-03:00",
   "repos": {
     "better-lyrics": {
-      "baseCommit": "cfe9b06ee4e068bc2c4b931463edd94edc9c0090",
+      "baseCommit": "e0effe33d4b1ddf5bb5eadafc171a781322be2f3",
       "upstreamRef": "upstream/master",
-      "updatedAt": "2026-11-14T18:52:51.3105080-03:00",
+      "updatedAt": "2026-11-16T12:29:41.1314624-03:00",
       "note": "Base fixada após ciclo de sincronização"
     },
     "BitChord": {
       "baseCommit": "acf219a7e4a7f52f026d4336d5c7ac5cf7bfafcc",
       "upstreamRef": "upstream/main",
-      "updatedAt": "2026-11-14T18:52:51.3175338-03:00",
+      "updatedAt": "2026-11-16T12:29:41.1365591-03:00",
       "note": "Base fixada após ciclo de sincronização"
     },
     "DNSToggle": {
       "baseCommit": "e23462f143a1934a8ea4c1aa12395d0e8cf30d07",
       "upstreamRef": "upstream/main",
-      "updatedAt": "2026-11-14T18:52:51.3178066-03:00",
+      "updatedAt": "2026-11-16T12:29:41.1367626-03:00",
       "note": "Base fixada após ciclo de sincronização"
     },
     "NuvioMobile": {
-      "baseCommit": "ba149964c8c6f93f67bb5461ce537a346bdefa99",
+      "baseCommit": "fc05fe8e516a5bd749c8a4e7b1c05143acd3f031",
       "upstreamRef": "upstream/cmp-rewrite",
-      "updatedAt": "2026-11-14T18:52:51.3180024-03:00",
+      "updatedAt": "2026-11-16T12:29:41.1369206-03:00",
       "note": "Base fixada após ciclo de sincronização"
     },
     "TizenTube": {
       "baseCommit": "f99945a84ff767bf14ad8c1146e8e3fd49a3d628",
       "upstreamRef": "upstream/main",
-      "updatedAt": "2026-11-14T18:52:51.3181592-03:00",
+      "updatedAt": "2026-11-16T12:29:41.1370893-03:00",
       "note": "Base fixada após ciclo de sincronização"
     },
     "torbox-app": {
       "baseCommit": "57e1626b7b991c3b0e55a680b5f4a465052f3dd3",
       "upstreamRef": "upstream/main",
-      "updatedAt": "2026-11-14T18:52:51.3183099-03:00",
+      "updatedAt": "2026-11-16T12:29:41.1372347-03:00",
       "note": "Base fixada após ciclo de sincronização"
     },
     "ytdlnis": {
-      "baseCommit": "00f3b1b95378adb169314b61f13c1e2a641ef9ee",
+      "baseCommit": "17ba89dcb6527d2eac1215edb839ac2f6eae3c69",
       "upstreamRef": "upstream/main",
-      "updatedAt": "2026-11-14T18:52:51.3184499-03:00",
+      "updatedAt": "2026-11-16T12:29:41.1373873-03:00",
       "note": "Base fixada após ciclo de sincronização"
     }
   }
