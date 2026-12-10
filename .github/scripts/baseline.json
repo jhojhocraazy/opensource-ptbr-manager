@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-10T16:20:00-03:00",
+  "repos": {
+    "NuvioMobile": {
+      "baseCommit": "81e9cc60de41d7b079fb1ce2144205d7ac9c4fc8",
+      "upstreamRef": "upstream/cmp-rewrite",
+      "updatedAt": "2026-12-10T16:20:00-03:00",
+      "note": "Base do lote anterior; a esteira central mede o delta a partir daqui"
+    }
+  }
+}

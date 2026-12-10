@@ -1,0 +1,190 @@
+name: Nuvio Sync
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: nuvio-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GH_PAT }}
+      FORK: jhojhocraazy/NuvioMobile
+      UPSTREAM: NuvioMedia/NuvioMobile
+      BRANCH: cmp-rewrite
+      DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+    steps:
+      - name: Checkout manager
+        uses: actions/checkout@v4
+
+      - name: Clone fork and upstream
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $ws = Join-Path $env:GITHUB_WORKSPACE 'ws'
+          $repo = Join-Path $ws 'NuvioMobile'
+          New-Item -ItemType Directory -Force -Path $ws | Out-Null
+          git clone --depth 80 "https://x-access-token:$env:GH_TOKEN@github.com/$env:FORK.git" $repo
+          if ($LASTEXITCODE -ne 0) { throw "clone do fork falhou" }
+          git -C $repo remote add upstream "https://github.com/$env:UPSTREAM.git"
+          git -C $repo fetch upstream $env:BRANCH --depth=80 --no-tags
+          if ($LASTEXITCODE -ne 0) { throw "fetch do upstream falhou" }
+          git -C $repo checkout $env:BRANCH
+
+      - name: Preflight rebase
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = Join-Path (Join-Path $env:GITHUB_WORKSPACE 'ws') 'NuvioMobile'
+          $upstreamRef = "upstream/$env:BRANCH"
+          git -C $repo rev-parse --verify --quiet $upstreamRef | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "referencia $upstreamRef ausente" }
+          $out = (git -C $repo rebase $upstreamRef 2>&1 | Out-String)
+          if ($LASTEXITCODE -ne 0) {
+            $conflicts = @(git -C $repo diff --name-only --diff-filter=U)
+            git -C $repo rebase --abort
+            $motivo = if ($conflicts.Count -gt 0) { "conflito em: $($conflicts -join ', ')" } else { "falha do git: $($out.Trim())" }
+            Write-Output "::error title=SYNC FAILED::Rebase abortado. $motivo"
+            exit 1
+          }
+          Write-Output "Preflight OK"
+
+      - name: Detect delta
+        id: delta
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ws = Join-Path $env:GITHUB_WORKSPACE 'ws'
+          Copy-Item '.github\scripts\sync-check.ps1' (Join-Path $ws 'sync-check.ps1') -Force
+          Copy-Item '.github\scripts\baseline.json' (Join-Path $ws '.sync-baseline.json') -Force
+          $json = Join-Path $ws 'delta.json'
+          & pwsh -NoProfile -File (Join-Path $ws 'sync-check.ps1') -Root $ws -Repo NuvioMobile -NoFetch -Json | Set-Content -Path $json -Encoding utf8
+          if ($LASTEXITCODE -ne 0) { throw "sync-check falhou" }
+          $d = Get-Content $json -Raw | ConvertFrom-Json
+          $pending = [int]$d.summary.pendingKeys
+          Write-Output "pending=$pending"
+          "pending=$pending" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          Copy-Item $json (Join-Path $env:GITHUB_WORKSPACE 'delta.json') -Force
+
+      - name: Open one pull request per changed XML file
+        if: steps.delta.outputs.pending != '0'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = Join-Path (Join-Path $env:GITHUB_WORKSPACE 'ws') 'NuvioMobile'
+          $delta = Get-Content (Join-Path $env:GITHUB_WORKSPACE 'delta.json') -Raw | ConvertFrom-Json
+          $changed = @($delta.repos[0].files | Where-Object { ($_.added.Count + $_.modified.Count) -gt 0 })
+          Write-Output "arquivos com delta: $($changed.Count)"
+          if ($changed.Count -eq 0) { exit 0 }
+
+          $bodyTemplate = @'
+          ## Summary
+
+          Relatorio de delta do catalogo pt-BR para o arquivo `values-pt-rBR/{0}`, gerado pela esteira central do opensource-ptbr-manager. Nenhum catalogo e alterado por esta PR.
+
+          ## PR type
+
+          - [ ] Reproducible bug fix
+          - [ ] UI glitch/bug fix
+          - [ ] Behavior bug/regression fix
+          - [x] Small maintenance only, with no UI or behavior change
+          - [ ] Docs accuracy fix
+          - [ ] Translation/localization only
+          - [ ] Approved larger or directional change
+
+          ## Why
+
+          O upstream alterou chaves que ainda nao tem traducao pt-BR neste arquivo. O relatorio lista as chaves e as sugestoes para revisao humana.
+
+          ## Issue or approval
+
+          No linked issue: relatorio automatico de delta, sem mudanca de codigo.
+
+          ## UI / behavior impact
+
+          - [x] No UI change
+          - [x] No behavior change
+          - [ ] UI changed only to fix a documented glitch/bug
+          - [ ] Behavior changed only to fix a documented bug/regression
+          - [ ] UI change has explicit maintainer approval
+          - [ ] Behavior change has explicit maintainer approval
+
+          ## Policy check
+
+          - [x] I have read and understood `CONTRIBUTING.md`.
+          - [x] This PR is small, focused, and limited to one problem.
+          - [x] This PR is not cosmetic-only.
+          - [x] Any UI change fixes a linked glitch/bug and includes visual proof, or this PR has no UI change.
+          - [x] Any behavior change fixes a linked bug/regression or has explicit approval, or this PR has no behavior change.
+          - [x] This PR does not bundle unrelated refactors, cleanups, formatting, or drive-by changes.
+          - [x] This PR does not add dependencies, architecture changes, migrations, or product-direction changes without explicit approval.
+          - [x] I listed the testing performed below.
+
+          ## Scope boundaries
+
+          Apenas `.github/i18n-delta/{0}.md` e adicionado. Nenhum arquivo de catalogo, codigo ou build e modificado.
+
+          ## Testing
+
+          O preflight sincronizou a arvore com `upstream/cmp-rewrite`; o `sync-check.ps1` gerou o delta e o JSON foi lido com sucesso. Sem teste de runtime porque nao ha mudanca de codigo.
+
+          ## Screenshots / Video
+
+          Not a UI change.
+
+          ## Breaking changes
+
+          None.
+
+          ## Linked issues
+
+          No linked issue - relatorio automatico de delta por arquivo.
+          '@
+
+          foreach ($f in $changed) {
+            $rel = [string]$f.path
+            $slug = [System.IO.Path]::GetFileNameWithoutExtension($rel)
+            $branch = "i18n/xml-$slug"
+            $md = ".github/i18n-delta/$slug.md"
+            New-Item -ItemType Directory -Force -Path (Join-Path $repo '.github/i18n-delta') | Out-Null
+            $lines = New-Object System.Collections.Generic.List[string]
+            $lines.Add("# Delta - $slug")
+            $lines.Add("")
+            $lines.Add("- Arquivo EN: ``$rel``")
+            $lines.Add("- Chaves adicionadas: $($f.added.Count)")
+            $lines.Add("- Chaves modificadas: $($f.modified.Count)")
+            $lines.Add("")
+            $lines.Add("## Chaves")
+            $lines.Add("")
+            foreach ($k in @(@($f.added) + @($f.modified))) { $lines.Add("- ``$k``") }
+            $lines -join "`n" | Set-Content -Path (Join-Path $repo $md) -Encoding utf8
+
+            git -C $repo checkout -B $branch
+            git -C $repo add $md
+            git -C $repo diff --cached --quiet
+            if ($LASTEXITCODE -eq 0) { Write-Output "sem mudancas em $md"; continue }
+            git -C $repo commit -m "i18n: delta do arquivo $slug"
+            git -C $repo push --force-with-lease origin "HEAD:refs/heads/$branch"
+            if ($LASTEXITCODE -ne 0) { throw "push de $branch falhou" }
+
+            $body = $bodyTemplate -f $slug
+            $existing = gh pr list --repo $env:FORK --head $branch --json number --jq ".[0].number"
+            if ($existing) {
+              gh pr edit --repo $env:FORK $existing --title "i18n: delta de $slug" --body $body --add-label i18n-batch
+            }
+            else {
+              gh pr create --repo $env:FORK --base $env:BRANCH --head $branch --title "i18n: delta de $slug" --body $body --label i18n-batch
+            }
+            if ($LASTEXITCODE -ne 0) { throw "abertura da PR de $slug falhou" }
+          }

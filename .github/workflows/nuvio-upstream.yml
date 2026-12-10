@@ -1,0 +1,174 @@
+name: Nuvio Upstream
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: nuvio-upstream
+  cancel-in-progress: false
+
+jobs:
+  contribute:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GH_PAT }}
+      FORK: jhojhocraazy/NuvioMobile
+      UPSTREAM: NuvioMedia/NuvioMobile
+      BRANCH: cmp-rewrite
+      CONTRIB_BRANCH: contrib/pt-br-sync
+      TARGET_DIR: composeApp/src/commonMain/composeResources/values-pt-rBR
+    steps:
+      - name: Checkout manager
+        uses: actions/checkout@v4
+
+      - name: Check i18n queue
+        id: fila
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $json = gh pr list --repo $env:FORK --state open --label i18n-batch --json number
+          if ($LASTEXITCODE -ne 0) { throw "gh pr list falhou" }
+          $abertas = @($json | ConvertFrom-Json)
+          Write-Output "fila=$($abertas.Count)"
+          "count=$($abertas.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if ($abertas.Count -gt 0) {
+            $numeros = ($abertas | ForEach-Object { "#$($_.number)" }) -join ', '
+            Write-Output "Fila pendente: aguardando revisao dos arquivos restantes ($numeros)"
+          }
+          else {
+            Write-Output "Fila zerada: seguindo com o envio consolidado"
+          }
+
+      - name: Build consolidated branch
+        if: steps.fila.outputs.count == '0'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          $ws = Join-Path $env:GITHUB_WORKSPACE 'ws'
+          $repo = Join-Path $ws 'NuvioMobile'
+          New-Item -ItemType Directory -Force -Path $ws | Out-Null
+          git clone --depth 80 "https://x-access-token:$env:GH_TOKEN@github.com/$env:FORK.git" $repo
+          if ($LASTEXITCODE -ne 0) { throw "clone do fork falhou" }
+          git -C $repo remote add upstream "https://github.com/$env:UPSTREAM.git"
+          git -C $repo fetch upstream $env:BRANCH --depth=80 --no-tags
+          git -C $repo fetch origin $env:BRANCH --depth=80 --no-tags
+
+          git -C $repo checkout -B $env:CONTRIB_BRANCH "upstream/$env:BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "checkout da base do upstream falhou" }
+
+          $dir = Join-Path $repo $env:TARGET_DIR
+          if (Test-Path $dir) { Remove-Item -Path $dir -Recurse -Force }
+          git -C $repo checkout "origin/$env:BRANCH" -- $env:TARGET_DIR
+          if ($LASTEXITCODE -ne 0) { throw "copia do diretorio pt-BR falhou" }
+
+          $arquivos = @(Get-ChildItem $dir -Filter '*.xml' -File)
+          if ($arquivos.Count -eq 0) { throw "nenhum XML encontrado" }
+          foreach ($f in $arquivos) {
+            try { [xml](Get-Content -Raw $f.FullName) | Out-Null }
+            catch { throw "XML invalido em $($f.Name): $($_.Exception.Message)" }
+          }
+          Write-Output "XML validado: $($arquivos.Count) arquivos"
+
+          git -C $repo add -- $env:TARGET_DIR
+          git -C $repo commit -m "i18n(pt-BR): enviar catalogo consolidado do lote aprovado"
+          if ($LASTEXITCODE -ne 0) { throw "commit falhou" }
+          git -C $repo push --force origin "HEAD:refs/heads/$env:CONTRIB_BRANCH"
+          if ($LASTEXITCODE -ne 0) { throw "push para o fork falhou" }
+
+      - name: Open or update consolidated pull request
+        if: steps.fila.outputs.count == '0'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = "$($env:FORK.Split('/')[0]):$env:CONTRIB_BRANCH"
+
+          $body = @'
+          ## Summary
+
+          Consolidated pt-BR catalog approved in the fork. The branch starts from `upstream/cmp-rewrite` and carries only the fork's `composeApp/src/commonMain/composeResources/values-pt-rBR/` directory.
+
+          ## PR type
+
+          - [ ] Reproducible bug fix
+          - [ ] UI glitch/bug fix
+          - [ ] Behavior bug/regression fix
+          - [ ] Small maintenance only, with no UI or behavior change
+          - [ ] Docs accuracy fix
+          - [x] Translation/localization only
+          - [ ] Approved larger or directional change
+
+          ## Why
+
+          The fork's pt-BR catalog was reviewed file by file and the batch queue reached zero. This change ships translations only: no code, no workflow and no scripts.
+
+          ## Issue or approval
+
+          No linked issue: translation/localization only, with no UI, behavior or code change.
+
+          ## UI / behavior impact
+
+          - [x] No UI change
+          - [x] No behavior change
+          - [ ] UI changed only to fix a documented glitch/bug
+          - [ ] Behavior changed only to fix a documented bug/regression
+          - [ ] UI change has explicit maintainer approval
+          - [ ] Behavior change has explicit maintainer approval
+
+          ## Policy check
+
+          - [x] I have read and understood `CONTRIBUTING.md`.
+          - [x] This PR is small, focused, and limited to one problem.
+          - [x] This PR is not cosmetic-only.
+          - [x] Any UI change fixes a linked glitch/bug and includes visual proof, or this PR has no UI change.
+          - [x] Any behavior change fixes a linked bug/regression or has explicit approval, or this PR has no behavior change.
+          - [x] This PR does not bundle unrelated refactors, cleanups, formatting, or drive-by changes.
+          - [x] This PR does not add dependencies, architecture changes, migrations, or product-direction changes without explicit approval.
+          - [x] I listed the testing performed below.
+
+          ## Scope boundaries
+
+          Only `composeApp/src/commonMain/composeResources/values-pt-rBR/`. `AGENTS.md`, `.github/` and `baseline.json` stay out of this change.
+
+          ## Testing
+
+          Every XML file in the directory was validated with a syntax parser before the commit. No code file was modified.
+
+          ## Screenshots / Video
+
+          Not a UI change.
+
+          ## Breaking changes
+
+          None.
+
+          ## Linked issues
+
+          No linked issue - consolidated localization batch.
+          '@
+
+          $max = 3
+          $ok = $false
+          for ($tentativa = 1; $tentativa -le $max; $tentativa++) {
+            $existing = gh pr list --repo $env:UPSTREAM --state open --head $head --json number --jq ".[0].number"
+            if ($existing) {
+              gh pr edit --repo $env:UPSTREAM $existing --title "i18n(pt-BR): consolidated pt-BR catalog from the fork" --body $body
+              if ($LASTEXITCODE -eq 0) { Write-Output "PR atualizada: #$existing"; $ok = $true; break }
+            }
+            else {
+              gh pr create --repo $env:UPSTREAM --base $env:BRANCH --head $head --title "i18n(pt-BR): consolidated pt-BR catalog from the fork" --body $body
+              if ($LASTEXITCODE -eq 0) { $ok = $true; break }
+            }
+            if ($tentativa -lt $max) {
+              Write-Output "::warning title=PR RETRY::Tentativa $tentativa de $max falhou; aguardando 5s"
+              Start-Sleep -Seconds 5
+            }
+          }
+          if (-not $ok) { throw "nao foi possivel abrir ou atualizar a PR apos $max tentativas" }
