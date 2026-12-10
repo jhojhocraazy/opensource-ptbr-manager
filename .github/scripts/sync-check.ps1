@@ -24,7 +24,7 @@
     onde este script está.
 
 .PARAMETER Repo
-    Um ou mais nomes de repositório a analisar (ex.: better-lyrics,ytdlnis).
+    Um ou mais nomes de repositório a analisar (ex.: NuvioMobile).
     Padrão: todos os 7.
 
 .PARAMETER ReadOnly
@@ -66,7 +66,7 @@
     Diagnóstico sem rede e sem qualquer escrita.
 
 .EXAMPLE
-    .\sync-check.ps1 -Repo better-lyrics,ytdlnis -Json
+    .\sync-check.ps1 -Repo NuvioMobile -Json
     Delta dos dois repositórios em JSON, para uma sessão de tradução.
 
 .EXAMPLE
@@ -313,65 +313,13 @@ function New-SourceEntry {
 
 $script:RepoConfigs = @(
     [pscustomobject]@{
-        Name    = 'better-lyrics'
-        Sources = @(
-            (New-SourceEntry -Dir '_locales/en' -TargetDir '_locales/pt_BR' `
-                -Includes @('messages.json') -Format 'chrome-json')
-        )
-    },
-    [pscustomobject]@{
-        Name    = 'BitChord'
-        Sources = @(
-            (New-SourceEntry -Dir 'app/src/main/res/values' -TargetDir 'app/src/main/res/values-pt' `
-                -Includes @('strings.xml') -Format 'xml'),
-            (New-SourceEntry -Dir 'sharedUi/src/commonMain/composeResources/values' -TargetDir 'sharedUi/src/commonMain/composeResources/values-pt' `
-                -Includes @('strings.xml') -Format 'xml'),
-            (New-SourceEntry -Dir 'wearos/src/main/res/values' -TargetDir 'wearos/src/main/res/values-pt' `
-                -Includes @('strings.xml') -Format 'xml')
-        )
-    },
-    [pscustomobject]@{
-        Name    = 'DNSToggle'
-        Sources = @(
-            (New-SourceEntry -Dir 'app/src/main/res/values' -TargetDir 'app/src/main/res/values-pt-rBR' `
-                -Includes @('strings.xml') -Format 'xml')
-        )
-    },
-    [pscustomobject]@{
         Name    = 'NuvioMobile'
         Sources = @(
             (New-SourceEntry -Dir 'composeApp/src/commonMain/composeResources/values' -TargetDir 'composeApp/src/commonMain/composeResources/values-pt-rBR' `
                 -Includes @('*.xml') -Format 'xml')
         )
-    },
-    [pscustomobject]@{
-        Name    = 'TizenTube'
-        Sources = @(
-            (New-SourceEntry -Dir 'mods/translations/resources' -TargetDir 'mods/translations/resources' `
-                -Includes @('en.json') -Format 'nested-json' -TargetFileName 'pt-BR.json' `
-                -ExcludePrefixes @('__'))
-        )
-    },
-    [pscustomobject]@{
-        Name    = 'torbox-app'
-        Sources = @(
-            (New-SourceEntry -Dir 'src/i18n/messages' -TargetDir 'src/i18n/messages' `
-                -Includes @('en.json') -Format 'nested-json' -TargetFileName 'pt-BR.json' `
-                -ExcludePrefixes @('Admin.', 'CustomViews.presets.') `
-                -CoverageMode 'ledger' -InheritedLedger 'src/i18n/messages/inherited.json' `
-                -InheritedLocale 'pt-BR')
-        )
-    },
-    [pscustomobject]@{
-        Name    = 'ytdlnis'
-        Sources = @(
-            (New-SourceEntry -Dir 'app/src/main/res/values' -TargetDir 'app/src/main/res/values-pt-rBR' `
-                -Includes @('strings.xml', 'arrays.xml') -Format 'xml' `
-                -ArrayWhitelist @('countries', 'language_names'))
-        )
     }
 )
-
 # ---------------------------------------------------------------------------
 # Parsers de chaves
 # ---------------------------------------------------------------------------
@@ -945,7 +893,7 @@ function Get-RepoAnalysis {
 
         $upstreamForDelta = if ($result.UpstreamCommit) { $result.UpstreamCommit } else { $base.Commit }
 
-        # --- cobertura via ledger (torbox-app) ---
+        # --- cobertura via ledger (modo herdado) ---
         $ledgerCovered = $null
         $ledgerEntry = $Config.Sources | Where-Object { $_.CoverageMode -eq 'ledger' } | Select-Object -First 1
         if ($ledgerEntry) {

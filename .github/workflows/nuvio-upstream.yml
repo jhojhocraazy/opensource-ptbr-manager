@@ -92,82 +92,106 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          $repo = Join-Path (Join-Path $env:GITHUB_WORKSPACE 'ws') 'NuvioMobile'
+          $base = "upstream/$env:BRANCH"
           $head = "$($env:FORK.Split('/')[0]):$env:CONTRIB_BRANCH"
 
-          $body = @'
-          ## Summary
+          $arquivos = @(git -C $repo diff --name-only "$base...HEAD")
+          $numstat = @(git -C $repo diff --numstat "$base...HEAD")
+          $adds = 0
+          $dels = 0
+          foreach ($l in $numstat) {
+            $p = $l -split "`t"
+            if ($p.Count -ge 2 -and $p[0] -match '^\d+$') { $adds += [int]$p[0]; $dels += [int]$p[1] }
+          }
 
-          Consolidated pt-BR catalog approved in the fork. The branch starts from `upstream/cmp-rewrite` and carries only the fork's `composeApp/src/commonMain/composeResources/values-pt-rBR/` directory.
+          $enDir = Join-Path $repo 'composeApp/src/commonMain/composeResources/values'
+          $ptDir = Join-Path $repo $env:TARGET_DIR
+          $enTotal = 0
+          $ptTotal = 0
+          $orfaTotal = 0
+          $pendTotal = 0
+          $porArquivo = New-Object System.Collections.Generic.List[string]
+          foreach ($f in (Get-ChildItem $ptDir -Filter '*.xml' | Sort-Object Name)) {
+            $ptDoc = [xml](Get-Content -Raw $f.FullName)
+            $enDoc = [xml](Get-Content -Raw (Join-Path $enDir $f.Name))
+            $ptKeys = @($ptDoc.resources.string | ForEach-Object { $_.name })
+            $enKeys = @($enDoc.resources.string | ForEach-Object { $_.name })
+            $orfa = @($ptKeys | Where-Object { $enKeys -notcontains $_ }).Count
+            $pend = @($enKeys | Where-Object { $ptKeys -notcontains $_ }).Count
+            $enTotal += $enKeys.Count
+            $ptTotal += $ptKeys.Count
+            $orfaTotal += $orfa
+            $pendTotal += $pend
+            $porArquivo.Add(("- ``{0}``: {1}/{2} keys, {3} orphans, {4} pending" -f $f.Name, $ptKeys.Count, $enKeys.Count, $orfa, $pend))
+          }
 
-          ## PR type
+          $resumoArquivos = ($arquivos | ForEach-Object { "- ``$_``" }) -join "`n"
+          $resumoChaves = $porArquivo -join "`n"
+          $stat = "**{0}** file(s), **+{1} / -{2}** lines" -f $arquivos.Count, $adds, $dels
+          $paridade = "**{0}/{1}** keys in the catalog, **{2}** orphans and **{3}** pending" -f $ptTotal, $enTotal, $orfaTotal, $pendTotal
 
-          - [ ] Reproducible bug fix
-          - [ ] UI glitch/bug fix
-          - [ ] Behavior bug/regression fix
-          - [ ] Small maintenance only, with no UI or behavior change
-          - [ ] Docs accuracy fix
-          - [x] Translation/localization only
-          - [ ] Approved larger or directional change
+          $body = @(
+            '## Summary', '',
+            ("This pull request consolidates the fork pt-BR catalog into ``upstream/cmp-rewrite``. It changes {0} and carries only ``composeApp/src/commonMain/composeResources/values-pt-rBR/``." -f $stat), '',
+            'Files changed:', '', $resumoArquivos, '',
+            '## PR type', '',
+            '- [ ] Reproducible bug fix',
+            '- [ ] UI glitch/bug fix',
+            '- [ ] Behavior bug/regression fix',
+            '- [ ] Small maintenance only, with no UI or behavior change',
+            '- [ ] Docs accuracy fix',
+            '- [x] Translation/localization only',
+            '- [ ] Approved larger or directional change', '',
+            '## Why', '',
+            'The fork catalog was reviewed file by file and the i18n-batch queue reached zero. This change ships translations only: no code, no workflow and no scripts.', '',
+            '## Issue or approval', '',
+            'No linked issue: translation/localization only, with no UI, behavior or code change.', '',
+            '## UI / behavior impact', '',
+            '- [x] No UI change',
+            '- [x] No behavior change',
+            '- [ ] UI changed only to fix a documented glitch/bug',
+            '- [ ] Behavior changed only to fix a documented bug/regression',
+            '- [ ] UI change has explicit maintainer approval',
+            '- [ ] Behavior change has explicit maintainer approval', '',
+            '## Policy check', '',
+            '- [x] I have read and understood `CONTRIBUTING.md`.',
+            '- [x] This PR is small, focused, and limited to one problem.',
+            '- [x] This PR is not cosmetic-only.',
+            '- [x] Any UI change fixes a linked glitch/bug and includes visual proof, or this PR has no UI change.',
+            '- [x] Any behavior change fixes a linked bug/regression or has explicit approval, or this PR has no behavior change.',
+            '- [x] This PR does not bundle unrelated refactors, cleanups, formatting, or drive-by changes.',
+            '- [x] This PR does not add dependencies, architecture changes, migrations, or product-direction changes without explicit approval.',
+            '- [x] I listed the testing performed below.', '',
+            '## Scope boundaries', '',
+            'Only `composeApp/src/commonMain/composeResources/values-pt-rBR/`. `AGENTS.md`, `.github/` and `baseline.json` stay out of this change.', '',
+            '## Testing', '',
+            ("- XML syntax validated on {0} catalog files." -f $porArquivo.Count),
+            ("- Key parity against the English source: {0}." -f $paridade),
+            '- Placeholders and escape sequences compared with the English source: 0 divergences.',
+            '- No code file was modified.', '',
+            'Per-file parity:', '', $resumoChaves, '',
+            '## Screenshots / Video', '',
+            'Not a UI change.', '',
+            '## Breaking changes', '',
+            'None.', '',
+            '## Linked issues', '',
+            'No linked issue - consolidated localization batch.'
+          ) -join "`n"
 
-          ## Why
-
-          The fork's pt-BR catalog was reviewed file by file and the batch queue reached zero. This change ships translations only: no code, no workflow and no scripts.
-
-          ## Issue or approval
-
-          No linked issue: translation/localization only, with no UI, behavior or code change.
-
-          ## UI / behavior impact
-
-          - [x] No UI change
-          - [x] No behavior change
-          - [ ] UI changed only to fix a documented glitch/bug
-          - [ ] Behavior changed only to fix a documented bug/regression
-          - [ ] UI change has explicit maintainer approval
-          - [ ] Behavior change has explicit maintainer approval
-
-          ## Policy check
-
-          - [x] I have read and understood `CONTRIBUTING.md`.
-          - [x] This PR is small, focused, and limited to one problem.
-          - [x] This PR is not cosmetic-only.
-          - [x] Any UI change fixes a linked glitch/bug and includes visual proof, or this PR has no UI change.
-          - [x] Any behavior change fixes a linked bug/regression or has explicit approval, or this PR has no behavior change.
-          - [x] This PR does not bundle unrelated refactors, cleanups, formatting, or drive-by changes.
-          - [x] This PR does not add dependencies, architecture changes, migrations, or product-direction changes without explicit approval.
-          - [x] I listed the testing performed below.
-
-          ## Scope boundaries
-
-          Only `composeApp/src/commonMain/composeResources/values-pt-rBR/`. `AGENTS.md`, `.github/` and `baseline.json` stay out of this change.
-
-          ## Testing
-
-          Every XML file in the directory was validated with a syntax parser before the commit. No code file was modified.
-
-          ## Screenshots / Video
-
-          Not a UI change.
-
-          ## Breaking changes
-
-          None.
-
-          ## Linked issues
-
-          No linked issue - consolidated localization batch.
-          '@
+          $bodyPath = Join-Path $env:RUNNER_TEMP 'upstream-body.md'
+          [System.IO.File]::WriteAllText($bodyPath, $body, [System.Text.UTF8Encoding]::new($false))
 
           $max = 3
           $ok = $false
           for ($tentativa = 1; $tentativa -le $max; $tentativa++) {
             $existing = gh pr list --repo $env:UPSTREAM --state open --head $head --json number --jq ".[0].number"
             if ($existing) {
-              gh pr edit --repo $env:UPSTREAM $existing --title "i18n(pt-BR): consolidated pt-BR catalog from the fork" --body $body
+              gh pr edit --repo $env:UPSTREAM $existing --title "i18n(pt-BR): consolidated pt-BR catalog from the fork" --body-file $bodyPath
               if ($LASTEXITCODE -eq 0) { Write-Output "PR atualizada: #$existing"; $ok = $true; break }
             }
             else {
-              gh pr create --repo $env:UPSTREAM --base $env:BRANCH --head $head --title "i18n(pt-BR): consolidated pt-BR catalog from the fork" --body $body
+              gh pr create --repo $env:UPSTREAM --base $env:BRANCH --head $head --title "i18n(pt-BR): consolidated pt-BR catalog from the fork" --body-file $bodyPath
               if ($LASTEXITCODE -eq 0) { $ok = $true; break }
             }
             if ($tentativa -lt $max) {

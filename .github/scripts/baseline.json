@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-10T16:20:00-03:00",
+  "updatedAt": "2026-12-10T19:37:43.5452143-03:00",
   "repos": {
     "NuvioMobile": {
-      "baseCommit": "81e9cc60de41d7b079fb1ce2144205d7ac9c4fc8",
+      "baseCommit": "af12a5613f500c536d751e1e387ac48d4ee9e585",
       "upstreamRef": "upstream/cmp-rewrite",
-      "updatedAt": "2026-12-10T16:20:00-03:00",
-      "note": "Base do lote anterior; a esteira central mede o delta a partir daqui"
+      "updatedAt": "2026-12-10T19:37:43.5420126-03:00",
+      "note": "Marco da entrega do lote de 41 chaves, aprovado no fork e enviado ao oficial"
     }
   }
 }
