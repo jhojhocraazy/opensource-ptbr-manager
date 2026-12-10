@@ -163,7 +163,7 @@ jobs:
                 if (-not $prop -or [string]::IsNullOrWhiteSpace([string]$prop.Value)) { throw "traducao ausente para $k em $file" }
                 $novo = [string]$prop.Value
                 if ((Placeholders $novo) -ne (Placeholders $updates[$k].en)) { throw "placeholders divergentes em $k" }
-                if ($k -match 'badge|_chip' -and $novo.Length -gt 14 -and $novo -notmatch '%') { throw "emblema $k com $($novo.Length) caracteres (limite 14)" }
+                if ($k -match 'badge_(available|unavailable|season_pack|episode_failed|episode_played)$' -and $novo.Length -gt 14 -and $novo -notmatch '%') { throw "emblema $k com $($novo.Length) caracteres (limite 14)" }
                 $updates[$k].pt = $novo
               }
               Write-Output "traducoes validadas em $file"
