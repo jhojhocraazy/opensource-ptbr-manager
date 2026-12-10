@@ -42,7 +42,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "fetch do upstream falhou" }
           git -C $repo checkout $env:BRANCH
 
-      - name: Preflight rebase
+      - name: Verify upstream sync
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -50,16 +50,11 @@ jobs:
           $upstreamRef = "upstream/$env:BRANCH"
           git -C $repo rev-parse --verify --quiet $upstreamRef | Out-Null
           if ($LASTEXITCODE -ne 0) { throw "referencia $upstreamRef ausente" }
-          $out = (git -C $repo rebase $upstreamRef 2>&1 | Out-String)
-          if ($LASTEXITCODE -ne 0) {
-            $conflicts = @(git -C $repo diff --name-only --diff-filter=U)
-            git -C $repo rebase --abort
-            $motivo = if ($conflicts.Count -gt 0) { "conflito em: $($conflicts -join ', ')" } else { "falha do git: $($out.Trim())" }
-            Write-Output "::error title=SYNC FAILED::Rebase abortado. $motivo"
-            exit 1
-          }
-          Write-Output "Preflight OK"
-
+          $up = (git -C $repo rev-parse $upstreamRef).Trim()
+          $head = (git -C $repo rev-parse HEAD).Trim()
+          $counts = ((git -C $repo rev-list --left-right --count "HEAD...$upstreamRef").Trim()) -split "\s+"
+          Write-Output "sync local=$head upstream=$up ahead=$($counts[0]) behind=$($counts[1])"
+          Write-Output "Sem rebase: conflito entre duas traducoes pt-BR e resolvido na PR de lote, nao por aborto da esteira."
       - name: Detect delta
         id: delta
         shell: pwsh
