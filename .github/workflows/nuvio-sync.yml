@@ -54,7 +54,7 @@ jobs:
           $head = (git -C $repo rev-parse HEAD).Trim()
           $counts = ((git -C $repo rev-list --left-right --count "HEAD...$upstreamRef").Trim()) -split "\s+"
           Write-Output "sync local=$head upstream=$up ahead=$($counts[0]) behind=$($counts[1])"
-          Write-Output "Sem rebase: conflito entre duas traducoes pt-BR e resolvido na PR de lote, nao por aborto da esteira."
+
       - name: Detect delta
         id: delta
         shell: pwsh
@@ -72,121 +72,216 @@ jobs:
           "pending=$pending" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Copy-Item $json (Join-Path $env:GITHUB_WORKSPACE 'delta.json') -Force
 
-      - name: Open one pull request per changed XML file
+      - name: Translate and open one pull request per file
         if: steps.delta.outputs.pending != '0'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:DEEPSEEK_API_KEY)) {
+            Write-Output "::error title=SECRET AUSENTE::DEEPSEEK_API_KEY nao configurado no opensource-ptbr-manager; a traducao automatica nao pode rodar."
+            exit 1
+          }
+
           $repo = Join-Path (Join-Path $env:GITHUB_WORKSPACE 'ws') 'NuvioMobile'
+          $baseRef = "origin/$env:BRANCH"
           $delta = Get-Content (Join-Path $env:GITHUB_WORKSPACE 'delta.json') -Raw | ConvertFrom-Json
-          $changed = @($delta.repos[0].files | Where-Object { ($_.added.Count + $_.modified.Count) -gt 0 })
-          Write-Output "arquivos com delta: $($changed.Count)"
+          $agents = Get-Content 'AGENTS.md' -Raw
+          $changed = @($delta.repos[0].files | Where-Object { ($_.added.Count + $_.modified.Count) -gt 0 -or $_.missing.Count -gt 0 })
+          Write-Output "arquivos com trabalho: $($changed.Count)"
           if ($changed.Count -eq 0) { exit 0 }
 
-          $bodyTemplate = @'
-          ## Summary
-
-          Relatorio de delta do catalogo pt-BR para o arquivo `values-pt-rBR/{0}`, gerado pela esteira central do opensource-ptbr-manager. Nenhum catalogo e alterado por esta PR.
-
-          ## PR type
-
-          - [ ] Reproducible bug fix
-          - [ ] UI glitch/bug fix
-          - [ ] Behavior bug/regression fix
-          - [x] Small maintenance only, with no UI or behavior change
-          - [ ] Docs accuracy fix
-          - [ ] Translation/localization only
-          - [ ] Approved larger or directional change
-
-          ## Why
-
-          O upstream alterou chaves que ainda nao tem traducao pt-BR neste arquivo. O relatorio lista as chaves e as sugestoes para revisao humana.
-
-          ## Issue or approval
-
-          No linked issue: relatorio automatico de delta, sem mudanca de codigo.
-
-          ## UI / behavior impact
-
-          - [x] No UI change
-          - [x] No behavior change
-          - [ ] UI changed only to fix a documented glitch/bug
-          - [ ] Behavior changed only to fix a documented bug/regression
-          - [ ] UI change has explicit maintainer approval
-          - [ ] Behavior change has explicit maintainer approval
-
-          ## Policy check
-
-          - [x] I have read and understood `CONTRIBUTING.md`.
-          - [x] This PR is small, focused, and limited to one problem.
-          - [x] This PR is not cosmetic-only.
-          - [x] Any UI change fixes a linked glitch/bug and includes visual proof, or this PR has no UI change.
-          - [x] Any behavior change fixes a linked bug/regression or has explicit approval, or this PR has no behavior change.
-          - [x] This PR does not bundle unrelated refactors, cleanups, formatting, or drive-by changes.
-          - [x] This PR does not add dependencies, architecture changes, migrations, or product-direction changes without explicit approval.
-          - [x] I listed the testing performed below.
-
-          ## Scope boundaries
-
-          Apenas `.github/i18n-delta/{0}.md` e adicionado. Nenhum arquivo de catalogo, codigo ou build e modificado.
-
-          ## Testing
-
-          O preflight sincronizou a arvore com `upstream/cmp-rewrite`; o `sync-check.ps1` gerou o delta e o JSON foi lido com sucesso. Sem teste de runtime porque nao ha mudanca de codigo.
-
-          ## Screenshots / Video
-
-          Not a UI change.
-
-          ## Breaking changes
-
-          None.
-
-          ## Linked issues
-
-          No linked issue - relatorio automatico de delta por arquivo.
-          '@
+          function Read-Strings([string]$path) {
+            $doc = [xml](Get-Content -Raw $path)
+            $map = [ordered]@{}
+            foreach ($s in @($doc.resources.string)) { $map[$s.name] = $s.InnerText }
+            return $map
+          }
+          function Esc([string]$s) {
+            $s = $s -replace '&','&amp;'
+            $s = $s -replace '<','&lt;'
+            $s = $s -replace '>','&gt;'
+            return $s
+          }
+          function Placeholders([string]$s) {
+            return ((([regex]::Matches($s, '%(\d+\$)?[sd]') | ForEach-Object { $_.Value }) | Sort-Object) -join ',')
+          }
 
           foreach ($f in $changed) {
             $rel = [string]$f.path
-            $slug = [System.IO.Path]::GetFileNameWithoutExtension($rel)
+            $file = Split-Path $rel -Leaf
+            $slug = [System.IO.Path]::GetFileNameWithoutExtension($file)
+            $ptRel = $rel.Replace('/values/', '/values-pt-rBR/')
             $branch = "i18n/xml-$slug"
-            $md = ".github/i18n-delta/$slug.md"
-            New-Item -ItemType Directory -Force -Path (Join-Path $repo '.github/i18n-delta') | Out-Null
-            $lines = New-Object System.Collections.Generic.List[string]
-            $lines.Add("# Delta - $slug")
-            $lines.Add("")
-            $lines.Add("- Arquivo EN: ``$rel``")
-            $lines.Add("- Chaves adicionadas: $($f.added.Count)")
-            $lines.Add("- Chaves modificadas: $($f.modified.Count)")
-            $lines.Add("")
-            $lines.Add("## Chaves")
-            $lines.Add("")
-            foreach ($k in @(@($f.added) + @($f.modified))) { $lines.Add("- ``$k``") }
-            $lines -join "`n" | Set-Content -Path (Join-Path $repo $md) -Encoding utf8
 
-            git -C $repo checkout -B $branch
-            git -C $repo add $md
-            git -C $repo diff --cached --quiet
-            if ($LASTEXITCODE -eq 0) { Write-Output "sem mudancas em $md"; continue }
-            git -C $repo commit -m "i18n: delta do arquivo $slug"
-            $remoteSha = @(git -C $repo ls-remote origin "refs/heads/$branch") | ForEach-Object { ($_ -split "`t")[0] } | Select-Object -First 1
-            if ($remoteSha) {
-              $lease = "--force-with-lease=refs/heads/$($branch):$remoteSha"
+            git -C $repo checkout -B $branch $baseRef
+            if ($LASTEXITCODE -ne 0) { throw "checkout de $branch a partir de $baseRef falhou" }
+
+            $enPath = Join-Path $repo $rel
+            $ptPath = Join-Path $repo $ptRel
+            if (-not (Test-Path $enPath)) { throw "EN ausente: $rel" }
+            $en = Read-Strings $enPath
+            $pt = if (Test-Path $ptPath) { Read-Strings $ptPath } else { [ordered]@{} }
+
+            $orphans = @($pt.Keys | Where-Object { -not $en.Contains($_) })
+            $newKeys = @(@(@($f.added) + @($f.modified)) | Where-Object { $en.Contains($_) } | Select-Object -Unique)
+            $updates = @{}
+            foreach ($k in $newKeys) {
+              $current = if ($pt.Contains($k)) { $pt[$k] } else { '' }
+              $updates[$k] = [pscustomobject]@{ en = $en[$k]; pt = $current }
+            }
+            Write-Output "$file : novas/modificadas=$($updates.Count) orfas=$($orphans.Count)"
+            if ($updates.Count -eq 0 -and $orphans.Count -eq 0) { continue }
+
+            if ($updates.Count -gt 0) {
+              $lista = @(foreach ($k in $updates.Keys) {
+                [pscustomobject]@{ chave = $k; en = $updates[$k].en; pt_atual = $updates[$k].pt }
+              })
+              $entradas = $lista | ConvertTo-Json -Depth 4 -AsArray
+              $sistema = 'Voce e o agente de localizacao pt-BR do NuvioMobile. Siga o AGENTS.md. Responda SOMENTE com um objeto JSON valido, sem markdown, mapeando cada chave para a traducao pt-BR. Preserve placeholders, nomes de servico e marcas. Use caixa de frase, sem gerundio, badge com no maximo 14 caracteres, rotulo de secao ate 32, descricao ate 100 quando possivel.'
+              $usuario = "AGENTS.md:`n$agents`n`nArquivo: $file`nEntradas:`n$entradas"
+              $payload = @{
+                model = 'deepseek-chat'
+                temperature = 0.2
+                response_format = @{ type = 'json_object' }
+                messages = @(
+                  @{ role = 'system'; content = $sistema },
+                  @{ role = 'user'; content = $usuario }
+                )
+              } | ConvertTo-Json -Depth 10
+              $resp = Invoke-RestMethod -Uri 'https://api.deepseek.com/chat/completions' -Method Post -Headers @{ Authorization = "Bearer $env:DEEPSEEK_API_KEY" } -ContentType 'application/json' -Body $payload -TimeoutSec 300
+              $content = [string]$resp.choices[0].message.content
+              $ini = $content.IndexOf('{'); $fim = $content.LastIndexOf('}')
+              if ($ini -lt 0 -or $fim -le $ini) { throw "resposta da API sem JSON em $file" }
+              $mapa = $content.Substring($ini, $fim - $ini + 1) | ConvertFrom-Json
+
+              foreach ($k in $updates.Keys) {
+                $prop = $mapa.PSObject.Properties[$k]
+                if (-not $prop -or [string]::IsNullOrWhiteSpace([string]$prop.Value)) { throw "traducao ausente para $k em $file" }
+                $novo = [string]$prop.Value
+                if ((Placeholders $novo) -ne (Placeholders $updates[$k].en)) { throw "placeholders divergentes em $k" }
+                if ($k -match 'badge|_chip' -and $novo.Length -gt 14 -and $novo -notmatch '%') { throw "emblema $k com $($novo.Length) caracteres (limite 14)" }
+                $updates[$k].pt = $novo
+              }
+              Write-Output "traducoes validadas em $file"
+            }
+
+            if (-not (Test-Path $ptPath)) {
+              $linhas = New-Object System.Collections.Generic.List[string]
+              $linhas.Add('<?xml version="1.0" encoding="utf-8"?>')
+              $linhas.Add('<resources>')
+              foreach ($k in $en.Keys) {
+                $texto = if ($updates.ContainsKey($k)) { $updates[$k].pt } else { $en[$k] }
+                $linhas.Add(('    <string name="{0}">{1}</string>' -f $k, (Esc $texto)))
+              }
+              $linhas.Add('</resources>')
+              [System.IO.File]::WriteAllLines($ptPath, $linhas, [System.Text.UTF8Encoding]::new($false))
             }
             else {
-              $lease = "--force-with-lease=refs/heads/$($branch):"
+              $atuais = [System.IO.File]::ReadAllLines($ptPath)
+              $linhas = New-Object System.Collections.Generic.List[string]
+              foreach ($l in $atuais) {
+                if ($l -match '<string\s+name="([^"]+)"') {
+                  $k = $matches[1]
+                  if ($orphans -contains $k) { continue }
+                  if ($updates.ContainsKey($k)) {
+                    $indent = ($l -replace '^(\s*).*$', '$1')
+                    $linhas.Add(('{0}<string name="{1}">{2}</string>' -f $indent, $k, (Esc $updates[$k].pt)))
+                    continue
+                  }
+                }
+                $linhas.Add($l)
+              }
+              $presentes = @{}
+              for ($i = 0; $i -lt $linhas.Count; $i++) {
+                if ($linhas[$i] -match '<string\s+name="([^"]+)"') { $presentes[$matches[1]] = $i }
+              }
+              $insercoes = New-Object System.Collections.Generic.List[object]
+              $enKeys = @($en.Keys)
+              for ($e = 0; $e -lt $enKeys.Count; $e++) {
+                $k = $enKeys[$e]
+                if (-not $updates.ContainsKey($k) -or $presentes.ContainsKey($k)) { continue }
+                $anchor = -1
+                for ($n = $e + 1; $n -lt $enKeys.Count; $n++) {
+                  if ($presentes.ContainsKey($enKeys[$n])) { $anchor = $presentes[$enKeys[$n]]; break }
+                }
+                if ($anchor -lt 0) {
+                  for ($j = $linhas.Count - 1; $j -ge 0; $j--) { if ($linhas[$j] -match '^\s*</resources>') { $anchor = $j; break } }
+                }
+                $insercoes.Add([pscustomobject]@{ Index = $anchor; Line = ('    <string name="{0}">{1}</string>' -f $k, (Esc $updates[$k].pt)) })
+              }
+              foreach ($ins in ($insercoes | Sort-Object Index -Descending)) { $linhas.Insert($ins.Index, $ins.Line) }
+              [System.IO.File]::WriteAllLines($ptPath, $linhas, [System.Text.UTF8Encoding]::new($false))
             }
+
+            $doc = [xml](Get-Content -Raw $ptPath)
+            $ptKeys = @($doc.resources.string | ForEach-Object { $_.name })
+            $orfaFinal = @($ptKeys | Where-Object { -not $en.Contains($_) })
+            $pendFinal = @($en.Keys | Where-Object { $ptKeys -notcontains $_ })
+            if ($orfaFinal.Count -gt 0 -or $pendFinal.Count -gt 0) {
+              throw "$file ficou com $($orfaFinal.Count) orfas e $($pendFinal.Count) pendentes apos a aplicacao"
+            }
+            Write-Output "paridade final de $file : $($ptKeys.Count)/$($en.Count), 0 orfas, 0 pendentes"
+
+            git -C $repo add $ptRel
+            git -C $repo diff --cached --quiet
+            if ($LASTEXITCODE -eq 0) { Write-Output "sem mudanca real em $file"; continue }
+            git -C $repo commit -m "i18n(pt-BR): traduzir $file"
+            $remoteSha = @(git -C $repo ls-remote origin "refs/heads/$branch") | ForEach-Object { ($_ -split "`t")[0] } | Select-Object -First 1
+            if ($remoteSha) { $lease = "--force-with-lease=refs/heads/$($branch):$remoteSha" } else { $lease = "--force-with-lease=refs/heads/$($branch):" }
             git -C $repo push $lease origin "HEAD:refs/heads/$branch"
             if ($LASTEXITCODE -ne 0) { throw "push de $branch falhou" }
 
-            $body = $bodyTemplate -f $slug
+            $corpo = @(
+              '## Summary', '',
+              ("Traduz as {0} chaves novas ou modificadas de ``values-pt-rBR/{1}`` e remove as chaves orfas que nao existem mais no EN. Aplicado automaticamente pelo opensource-ptbr-manager." -f $updates.Count, $file), '',
+              '## PR type', '',
+              '- [ ] Reproducible bug fix',
+              '- [ ] UI glitch/bug fix',
+              '- [ ] Behavior bug/regression fix',
+              '- [ ] Small maintenance only, with no UI or behavior change',
+              '- [ ] Docs accuracy fix',
+              '- [x] Translation/localization only',
+              '- [ ] Approved larger or directional change', '',
+              '## Why', '',
+              'O upstream alterou chaves de traducao e a esteira central aplicou as traducoes seguindo o AGENTS.md, com placeholders e limites validados.', '',
+              '## Issue or approval', '',
+              'No linked issue: translation/localization only.', '',
+              '## UI / behavior impact', '',
+              '- [x] No UI change',
+              '- [x] No behavior change',
+              '- [ ] UI changed only to fix a documented glitch/bug',
+              '- [ ] Behavior changed only to fix a documented bug/regression',
+              '- [ ] UI change has explicit maintainer approval',
+              '- [ ] Behavior change has explicit maintainer approval', '',
+              '## Policy check', '',
+              '- [x] I have read and understood `CONTRIBUTING.md`.',
+              '- [x] This PR is small, focused, and limited to one problem.',
+              '- [x] This PR is not cosmetic-only.',
+              '- [x] Any UI change fixes a linked glitch/bug and includes visual proof, or this PR has no UI change.',
+              '- [x] Any behavior change fixes a linked bug/regression or has explicit approval, or this PR has no behavior change.',
+              '- [x] This PR does not bundle unrelated refactors, cleanups, formatting, or drive-by changes.',
+              '- [x] This PR does not add dependencies, architecture changes, migrations, or product-direction changes without explicit approval.',
+              '- [x] I listed the testing performed below.', '',
+              '## Scope boundaries', '',
+              ("Apenas ``{0}``. Nenhum outro arquivo, workflow ou baseline." -f $ptRel), '',
+              '## Testing', '',
+              'Paridade EN/pt-BR conferida apos a aplicacao, placeholders comparados com o EN e sintaxe XML validada por parser. Nenhum arquivo de codigo foi alterado.', '',
+              '## Screenshots / Video', '',
+              'Not a UI change.', '',
+              '## Breaking changes', '',
+              'None.', '',
+              '## Linked issues', '',
+              'No linked issue - translation/localization only.'
+            ) -join "`n"
+            $bodyPath = Join-Path $env:RUNNER_TEMP "body-$slug.md"
+            [System.IO.File]::WriteAllText($bodyPath, $corpo, [System.Text.UTF8Encoding]::new($false))
+
             $existing = gh pr list --repo $env:FORK --head $branch --json number --jq ".[0].number"
             if ($existing) {
-              gh pr edit --repo $env:FORK $existing --title "i18n: delta de $slug" --body $body --add-label i18n-batch
+              gh pr edit --repo $env:FORK $existing --title "i18n(pt-BR): $file" --body-file $bodyPath --add-label i18n-batch
             }
             else {
-              gh pr create --repo $env:FORK --base $env:BRANCH --head $branch --title "i18n: delta de $slug" --body $body --label i18n-batch
+              gh pr create --repo $env:FORK --base $env:BRANCH --head $branch --title "i18n(pt-BR): $file" --body-file $bodyPath --label i18n-batch
             }
-            if ($LASTEXITCODE -ne 0) { throw "abertura da PR de $slug falhou" }
+            if ($LASTEXITCODE -ne 0) { throw "abertura da PR de $file falhou" }
           }
