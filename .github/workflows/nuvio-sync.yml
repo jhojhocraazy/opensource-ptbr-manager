@@ -170,6 +170,7 @@ jobs:
             git -C $repo diff --cached --quiet
             if ($LASTEXITCODE -eq 0) { Write-Output "sem mudancas em $md"; continue }
             git -C $repo commit -m "i18n: delta do arquivo $slug"
+            git -C $repo fetch origin "+refs/heads/$($branch):refs/remotes/origin/$($branch)" --depth=1 2>$null
             git -C $repo push --force-with-lease origin "HEAD:refs/heads/$branch"
             if ($LASTEXITCODE -ne 0) { throw "push de $branch falhou" }
 
