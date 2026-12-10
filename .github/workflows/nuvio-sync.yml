@@ -170,8 +170,14 @@ jobs:
             git -C $repo diff --cached --quiet
             if ($LASTEXITCODE -eq 0) { Write-Output "sem mudancas em $md"; continue }
             git -C $repo commit -m "i18n: delta do arquivo $slug"
-            git -C $repo fetch origin "+refs/heads/$($branch):refs/remotes/origin/$($branch)" --depth=1 2>$null
-            git -C $repo push --force-with-lease origin "HEAD:refs/heads/$branch"
+            $remoteSha = @(git -C $repo ls-remote origin "refs/heads/$branch") | ForEach-Object { ($_ -split "`t")[0] } | Select-Object -First 1
+            if ($remoteSha) {
+              $lease = "--force-with-lease=refs/heads/$($branch):$remoteSha"
+            }
+            else {
+              $lease = "--force-with-lease=refs/heads/$($branch):"
+            }
+            git -C $repo push $lease origin "HEAD:refs/heads/$branch"
             if ($LASTEXITCODE -ne 0) { throw "push de $branch falhou" }
 
             $body = $bodyTemplate -f $slug
