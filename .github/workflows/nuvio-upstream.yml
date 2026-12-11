@@ -185,7 +185,12 @@ jobs:
           $max = 3
           $ok = $false
           for ($tentativa = 1; $tentativa -le $max; $tentativa++) {
-            $existing = gh pr list --repo $env:UPSTREAM --state open --head $head --json number --jq ".[0].number"
+            $aberta = gh api "repos/$env:UPSTREAM/pulls?state=open&head=$head&per_page=1"
+            $existing = $null
+            if ($LASTEXITCODE -eq 0 -and $aberta) {
+              $lista = @($aberta | ConvertFrom-Json)
+              if ($lista.Count -gt 0) { $existing = $lista[0].number }
+            }
             if ($existing) {
               gh pr edit --repo $env:UPSTREAM $existing --title "i18n(pt-BR): consolidated pt-BR catalog from the fork" --body-file $bodyPath
               if ($LASTEXITCODE -eq 0) { Write-Output "PR atualizada: #$existing"; $ok = $true; break }
