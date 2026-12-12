@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-12T18:17:01Z",
-  "conteudoHash": "efe6bc792e97faf1dfdb89399d269f701d276148ef0d6db745817bbe71ef58b8",
+  "medidoEm": "2026-12-12T18:53:20Z",
+  "conteudoHash": "e67eed0345ad43ce93b40334c9052d406896835f9e051a6512b179f09235b4f9",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
-  "estadoGeral": "amarelo",
+  "estadoGeral": "verde",
   "degradado": false,
   "notas": [],
   "projetos": [
@@ -31,37 +31,37 @@
         "oficialAbertas": 1,
         "oficialMescladas": 11
       },
-      "ultimaSincronizacao": "2026-12-12T18:01:11Z"
+      "ultimaSincronizacao": "2026-12-12T18:15:43Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 16,
+      "execucoes": 17,
       "emAndamento": true,
-      "ultimoNumero": 15,
+      "ultimoNumero": 16,
       "ultimoEvento": "workflow_dispatch",
-      "ultimoStatus": "failure",
-      "ultimaEm": "2026-12-12T18:01:11Z",
-      "duracaoSegundos": 115,
-      "sucessosConsecutivos": 0,
-      "falhasConsecutivas": 1,
+      "ultimoStatus": "success",
+      "ultimaEm": "2026-12-12T18:15:43Z",
+      "duracaoSegundos": 85,
+      "sucessosConsecutivos": 1,
+      "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-12T18:01:11Z",
-      "estado": "amarelo"
+      "estado": "verde"
     },
     "upstream": {
       "nome": "upstream",
-      "execucoes": 12,
+      "execucoes": 13,
       "emAndamento": false,
-      "ultimoNumero": 12,
+      "ultimoNumero": 13,
       "ultimoEvento": "workflow_run",
-      "ultimoStatus": "skipped",
-      "ultimaEm": "2026-12-12T18:03:08Z",
-      "duracaoSegundos": 1,
-      "sucessosConsecutivos": 0,
+      "ultimoStatus": "success",
+      "ultimaEm": "2026-12-12T18:17:10Z",
+      "duracaoSegundos": 50,
+      "sucessosConsecutivos": 1,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T22:37:59Z",
-      "estado": "amarelo"
+      "estado": "verde"
     },
     "watchdog": {
       "nome": "watchdog",
