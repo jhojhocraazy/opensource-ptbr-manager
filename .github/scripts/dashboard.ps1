@@ -458,13 +458,18 @@ if (-not (Test-Path -LiteralPath $caminhoReadme)) {
     throw "README.md ausente em $ManagerRoot"
 }
 $readmeAtual = [System.IO.File]::ReadAllText($caminhoReadme, $script:Utf8NoBom)
-$novo = Set-BlocoMarcado -Texto $readmeAtual -Inicio '<!-- PLACAR:INICIO -->' -Fim '<!-- PLACAR:FIM -->' -Corpo ($linhasPlacar -join "`n")
+# Normaliza para LF antes de comparar: checkout do Windows pode trazer CRLF e, sem isso,
+# o render (LF) pareceria sempre diferente e geraria um commit por execucao.
+$eolOriginal = if ($readmeAtual.Contains("`r`n")) { "`r`n" } else { "`n" }
+$readmeBase = $readmeAtual -replace "`r`n", "`n"
+$novo = Set-BlocoMarcado -Texto $readmeBase -Inicio '<!-- PLACAR:INICIO -->' -Fim '<!-- PLACAR:FIM -->' -Corpo ($linhasPlacar -join "`n")
 $novo = Set-BlocoMarcado -Texto $novo -Inicio '<!-- ESTEIRA:INICIO -->' -Fim '<!-- ESTEIRA:FIM -->' -Corpo ($linhasEsteira -join "`n")
 
-$mudouReadme = $novo -ne $readmeAtual
+$mudouReadme = $novo -ne $readmeBase
 
 if ($mudouJson) {
-    Write-Utf8File -Path $caminhoJson -Content (($saida | ConvertTo-Json -Depth 10) + "`n")
+    $jsonTexto = (($saida | ConvertTo-Json -Depth 10) -replace "`r`n", "`n") + "`n"
+    Write-Utf8File -Path $caminhoJson -Content $jsonTexto
     Write-Host "dashboard.json atualizado (hash $hash)"
 }
 else {
@@ -472,7 +477,8 @@ else {
 }
 
 if ($mudouReadme) {
-    Write-Utf8File -Path $caminhoReadme -Content $novo
+    $paraGravar = if ($eolOriginal -eq "`r`n") { $novo -replace "`n", "`r`n" } else { $novo }
+    Write-Utf8File -Path $caminhoReadme -Content $paraGravar
     Write-Host 'README.md atualizado'
 }
 else {
