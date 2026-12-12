@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-12T04:06:50Z",
-  "conteudoHash": "8223dd87dc4dfacd46864a547555aa261ca6fad37f4aa9a71943abf1c50d8d9f",
+  "medidoEm": "2026-12-12T05:25:56Z",
+  "conteudoHash": "778d1eb9f1725aa60053f833c1f68b33bc3b2741c8ef55fef790b8652e3d282f",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -26,39 +26,39 @@
         "arquivos": 10
       },
       "prs": {
-        "forkAbertas": 0,
+        "forkAbertas": 2,
         "forkMescladas": 8,
         "oficialAbertas": 1,
         "oficialMescladas": 11
       },
-      "ultimaSincronizacao": "2026-12-12T03:57:45Z"
+      "ultimaSincronizacao": "2026-12-12T04:05:54Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 12,
+      "execucoes": 13,
       "emAndamento": true,
-      "ultimoNumero": 11,
+      "ultimoNumero": 12,
       "ultimoEvento": "workflow_dispatch",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T03:57:45Z",
-      "duracaoSegundos": 69,
-      "sucessosConsecutivos": 4,
+      "ultimaEm": "2026-12-12T04:05:54Z",
+      "duracaoSegundos": 62,
+      "sucessosConsecutivos": 5,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T21:31:53Z",
       "estado": "verde"
     },
     "upstream": {
       "nome": "upstream",
-      "execucoes": 8,
+      "execucoes": 9,
       "emAndamento": false,
-      "ultimoNumero": 8,
-      "ultimoEvento": "workflow_dispatch",
+      "ultimoNumero": 9,
+      "ultimoEvento": "workflow_run",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T04:03:54Z",
-      "duracaoSegundos": 47,
-      "sucessosConsecutivos": 6,
+      "ultimaEm": "2026-12-12T04:06:58Z",
+      "duracaoSegundos": 52,
+      "sucessosConsecutivos": 7,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T22:37:59Z",
       "estado": "verde"
