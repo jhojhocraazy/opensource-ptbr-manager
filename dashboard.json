@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-12T13:22:50Z",
-  "conteudoHash": "434fdd0015e3e48f4c2f84c5bfb22a85a28eb7051f0640a28c2158f6c5b129c8",
+  "medidoEm": "2026-12-12T18:17:01Z",
+  "conteudoHash": "efe6bc792e97faf1dfdb89399d269f701d276148ef0d6db745817bbe71ef58b8",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
-  "estadoGeral": "verde",
+  "estadoGeral": "amarelo",
   "degradado": false,
   "notas": [],
   "projetos": [
@@ -15,8 +15,8 @@
       "fork": "jhojhocraazy/NuvioMobile",
       "upstream": "NuvioMedia/NuvioMobile",
       "branch": "cmp-rewrite",
-      "forkCommit": "7632662f70b97e6596974aa3ca85ad0bf0ad4531",
-      "upstreamCommit": "d0241f2b5651b0dfd00f497f03a7faa158ba72ca",
+      "forkCommit": "83372042e0dd5ede63c69b139e6914cfa5892cb1",
+      "upstreamCommit": "5854fc23d9012674b1a0502f84811d8d07d6aef4",
       "chaves": {
         "en": 3311,
         "traduzidas": 3311,
@@ -26,42 +26,42 @@
         "arquivos": 10
       },
       "prs": {
-        "forkAbertas": 1,
-        "forkMescladas": 10,
+        "forkAbertas": 0,
+        "forkMescladas": 11,
         "oficialAbertas": 1,
         "oficialMescladas": 11
       },
-      "ultimaSincronizacao": "2026-12-12T05:24:36Z"
+      "ultimaSincronizacao": "2026-12-12T18:01:11Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 14,
+      "execucoes": 16,
       "emAndamento": true,
-      "ultimoNumero": 13,
+      "ultimoNumero": 15,
       "ultimoEvento": "workflow_dispatch",
-      "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T05:24:36Z",
-      "duracaoSegundos": 86,
-      "sucessosConsecutivos": 6,
-      "falhasConsecutivas": 0,
-      "ultimaFalhaEm": "2026-12-10T21:31:53Z",
-      "estado": "verde"
+      "ultimoStatus": "failure",
+      "ultimaEm": "2026-12-12T18:01:11Z",
+      "duracaoSegundos": 115,
+      "sucessosConsecutivos": 0,
+      "falhasConsecutivas": 1,
+      "ultimaFalhaEm": "2026-12-12T18:01:11Z",
+      "estado": "amarelo"
     },
     "upstream": {
       "nome": "upstream",
-      "execucoes": 10,
+      "execucoes": 12,
       "emAndamento": false,
-      "ultimoNumero": 10,
+      "ultimoNumero": 12,
       "ultimoEvento": "workflow_run",
-      "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T05:26:04Z",
-      "duracaoSegundos": 19,
-      "sucessosConsecutivos": 8,
+      "ultimoStatus": "skipped",
+      "ultimaEm": "2026-12-12T18:03:08Z",
+      "duracaoSegundos": 1,
+      "sucessosConsecutivos": 0,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T22:37:59Z",
-      "estado": "verde"
+      "estado": "amarelo"
     },
     "watchdog": {
       "nome": "watchdog",
