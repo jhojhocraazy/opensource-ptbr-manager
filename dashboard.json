@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-12T05:25:56Z",
-  "conteudoHash": "778d1eb9f1725aa60053f833c1f68b33bc3b2741c8ef55fef790b8652e3d282f",
+  "medidoEm": "2026-12-12T13:22:50Z",
+  "conteudoHash": "434fdd0015e3e48f4c2f84c5bfb22a85a28eb7051f0640a28c2158f6c5b129c8",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -15,50 +15,50 @@
       "fork": "jhojhocraazy/NuvioMobile",
       "upstream": "NuvioMedia/NuvioMobile",
       "branch": "cmp-rewrite",
-      "forkCommit": "3979274993bb637d1c72a8c779fcf86f6a37f1a1",
+      "forkCommit": "7632662f70b97e6596974aa3ca85ad0bf0ad4531",
       "upstreamCommit": "d0241f2b5651b0dfd00f497f03a7faa158ba72ca",
       "chaves": {
         "en": 3311,
-        "traduzidas": 3305,
-        "cobertura": 99.8,
-        "lacunas": 6,
+        "traduzidas": 3311,
+        "cobertura": 100.0,
+        "lacunas": 0,
         "orfas": 0,
         "arquivos": 10
       },
       "prs": {
-        "forkAbertas": 2,
-        "forkMescladas": 8,
+        "forkAbertas": 1,
+        "forkMescladas": 10,
         "oficialAbertas": 1,
         "oficialMescladas": 11
       },
-      "ultimaSincronizacao": "2026-12-12T04:05:54Z"
+      "ultimaSincronizacao": "2026-12-12T05:24:36Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 13,
+      "execucoes": 14,
       "emAndamento": true,
-      "ultimoNumero": 12,
+      "ultimoNumero": 13,
       "ultimoEvento": "workflow_dispatch",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T04:05:54Z",
-      "duracaoSegundos": 62,
-      "sucessosConsecutivos": 5,
+      "ultimaEm": "2026-12-12T05:24:36Z",
+      "duracaoSegundos": 86,
+      "sucessosConsecutivos": 6,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T21:31:53Z",
       "estado": "verde"
     },
     "upstream": {
       "nome": "upstream",
-      "execucoes": 9,
+      "execucoes": 10,
       "emAndamento": false,
-      "ultimoNumero": 9,
+      "ultimoNumero": 10,
       "ultimoEvento": "workflow_run",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T04:06:58Z",
-      "duracaoSegundos": 52,
-      "sucessosConsecutivos": 7,
+      "ultimaEm": "2026-12-12T05:26:04Z",
+      "duracaoSegundos": 19,
+      "sucessosConsecutivos": 8,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T22:37:59Z",
       "estado": "verde"
