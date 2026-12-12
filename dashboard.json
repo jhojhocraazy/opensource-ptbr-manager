@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-12T03:25:33Z",
-  "conteudoHash": "5479797aec2b466b900db2e198e3ef9770354b70067ebd63568d9ef4f714d764",
+  "medidoEm": "2026-12-12T03:42:53Z",
+  "conteudoHash": "3d0177996a3a6e90324c37a3155e4e34bc6ed70935fb1b65dc9e20a900ccb674",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
-  "estadoGeral": "verde",
+  "estadoGeral": "amarelo",
   "degradado": false,
   "notas": [],
   "projetos": [
@@ -31,22 +31,22 @@
         "oficialAbertas": 0,
         "oficialMescladas": 11
       },
-      "ultimaSincronizacao": "2026-12-11T23:06:40Z"
+      "ultimaSincronizacao": "2026-12-12T03:41:32Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 9,
-      "ultimoNumero": 9,
-      "ultimoEvento": "schedule",
-      "ultimoStatus": "success",
-      "ultimaEm": "2026-12-11T23:06:40Z",
-      "duracaoSegundos": 59,
-      "sucessosConsecutivos": 2,
+      "execucoes": 10,
+      "ultimoNumero": 10,
+      "ultimoEvento": "workflow_dispatch",
+      "ultimoStatus": "in_progress",
+      "ultimaEm": "2026-12-12T03:41:32Z",
+      "duracaoSegundos": 54,
+      "sucessosConsecutivos": 0,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T21:31:53Z",
-      "estado": "verde"
+      "estado": "amarelo"
     },
     "upstream": {
       "nome": "upstream",
@@ -63,16 +63,16 @@
     },
     "watchdog": {
       "nome": "watchdog",
-      "execucoes": 0,
-      "ultimoNumero": null,
-      "ultimoEvento": "",
-      "ultimoStatus": "sem-execucao",
-      "ultimaEm": null,
-      "duracaoSegundos": null,
-      "sucessosConsecutivos": 0,
+      "execucoes": 1,
+      "ultimoNumero": 1,
+      "ultimoEvento": "workflow_dispatch",
+      "ultimoStatus": "success",
+      "ultimaEm": "2026-12-12T03:41:34Z",
+      "duracaoSegundos": 13,
+      "sucessosConsecutivos": 1,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": null,
-      "estado": "sem-dado"
+      "estado": "verde"
     }
   }
 }
