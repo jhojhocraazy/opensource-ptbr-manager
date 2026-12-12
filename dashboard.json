@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-12T03:42:53Z",
-  "conteudoHash": "3d0177996a3a6e90324c37a3155e4e34bc6ed70935fb1b65dc9e20a900ccb674",
+  "medidoEm": "2026-12-12T03:58:48Z",
+  "conteudoHash": "44f2de53f86a4f5aa8dec47d2a05bfe75eabfa19795c976df418222d99d063e2",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
-  "estadoGeral": "amarelo",
+  "estadoGeral": "verde",
   "degradado": false,
   "notas": [],
   "projetos": [
@@ -37,16 +37,17 @@
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 10,
+      "execucoes": 11,
+      "emAndamento": true,
       "ultimoNumero": 10,
       "ultimoEvento": "workflow_dispatch",
-      "ultimoStatus": "in_progress",
+      "ultimoStatus": "success",
       "ultimaEm": "2026-12-12T03:41:32Z",
-      "duracaoSegundos": 54,
-      "sucessosConsecutivos": 0,
+      "duracaoSegundos": 87,
+      "sucessosConsecutivos": 3,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T21:31:53Z",
-      "estado": "amarelo"
+      "estado": "verde"
     },
     "upstream": {
       "nome": "upstream",
@@ -65,6 +66,7 @@
     "watchdog": {
       "nome": "watchdog",
       "execucoes": 1,
+      "emAndamento": false,
       "ultimoNumero": 1,
       "ultimoEvento": "workflow_dispatch",
       "ultimoStatus": "success",
