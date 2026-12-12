@@ -8,7 +8,7 @@ A esteira opera remotamente: lê o catálogo em inglês direto do upstream, escr
 fila de revisão zera.
 
 <!-- PLACAR:INICIO -->
-| Projeto | Idioma | Chaves | Cobertura | Lacunas | Órfãs | PRs abertas (fork) | PRs mescladas (oficial) | Última sync | Saúde |
+| Projeto | Idioma | Chaves | Cobertura | Lacunas | Órfãs | PRs abertas (oficial) | PRs mescladas (oficial) | Última sync | Saúde |
 |---|---|---|---|---|---|---|---|---|---|
 | NuvioMobile | pt-BR | 3.305 / 3.311 | 99,8% | 6 | 0 | 0 | 11 | 2026-12-12 03:41 UTC | 🟡 amarelo (atenção) |
 <!-- PLACAR:FIM -->
@@ -19,6 +19,10 @@ O placar acima é gerado pelo próprio GitHub Actions a cada execução do
 `Nuvio Sync`. Não edite entre os marcadores: o job `dashboard` sobrescreve o bloco.
 
 - **Chaves** = `chaves EN presentes no catálogo pt-BR / chaves EN do upstream vivo`.
+- **O que conta como chave** = todo recurso traduzível do catálogo: `<string>` **e**
+  `<plurals>`. A mesma definição vale para o motor, para o placar e para o corpo da PR
+  consolidada — antes o workflow do upstream contava só `<string>` e as chaves de plural
+  ficavam invisíveis (3301 em vez de 3311).
 - **Fonte do EN** = o commit atual de `upstream/cmp-rewrite`, não o submódulo local
   (o submódulo pode estar atrás do upstream e mediria ficção).
 - **Fonte do pt-BR** = o topo da branch `cmp-rewrite` do fork.
@@ -30,6 +34,13 @@ A contagem não é reimplementada no dashboard: ela vem do mesmo
 `.github/scripts/sync-check.ps1` que a esteira usa, executado com a base fixada no
 commit do upstream. Isso garante que a régua do placar e a régua do motor sejam a
 mesma — se as duas divergirem, o bloco da esteira marca `amarelo (atenção)`.
+
+Duas ressalvas de leitura, para o placar não mentir:
+
+- A saúde considera apenas **execuções concluídas**. Quando o job de placar roda, a
+  execução que o contém ainda está em andamento; contá-la pintaria tudo de amarelo.
+- A fila do fork e as PRs do oficial são lidas no instante da medição. A PR
+  consolidada aberta pelo despachante **da mesma cadeia** aparece na medição seguinte.
 
 ## Esteira
 

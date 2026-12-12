@@ -114,12 +114,21 @@ jobs:
           $ptTotal = 0
           $orfaTotal = 0
           $pendTotal = 0
+          # Regua unica de chaves: <string> + <plurals>, a mesma do sync-check.ps1 e da
+          # dashboard. Contar so <string> escondia as chaves de plural nao traduzidas.
+          function Get-ParityKeys([string]$caminho) {
+            $doc = [xml](Get-Content -Raw $caminho)
+            $chaves = [System.Collections.Generic.List[string]]::new()
+            foreach ($s in @($doc.resources.string)) { $chaves.Add([string]$s.name) }
+            foreach ($p in @($doc.resources.plurals)) { $chaves.Add([string]$p.name) }
+            return $chaves
+          }
+
           $porArquivo = New-Object System.Collections.Generic.List[string]
           foreach ($f in (Get-ChildItem $ptDir -Filter '*.xml' | Sort-Object Name)) {
-            $ptDoc = [xml](Get-Content -Raw $f.FullName)
-            $enDoc = [xml](Get-Content -Raw (Join-Path $enDir $f.Name))
-            $ptKeys = @($ptDoc.resources.string | ForEach-Object { $_.name })
-            $enKeys = @($enDoc.resources.string | ForEach-Object { $_.name })
+            $enFile = Join-Path $enDir $f.Name
+            $ptKeys = @(Get-ParityKeys $f.FullName)
+            $enKeys = @(Get-ParityKeys $enFile)
             $orfa = @($ptKeys | Where-Object { $enKeys -notcontains $_ }).Count
             $pend = @($enKeys | Where-Object { $ptKeys -notcontains $_ }).Count
             $enTotal += $enKeys.Count
@@ -170,7 +179,7 @@ jobs:
             'Only `composeApp/src/commonMain/composeResources/values-pt-rBR/`. `AGENTS.md`, `.github/` and `baseline.json` stay out of this change.', '',
             '## Testing', '',
             ("- XML syntax validated on {0} catalog files." -f $porArquivo.Count),
-            ("- Key parity against the English source: {0}." -f $paridade),
+            ("- Resource key parity (string + plurals) against the English source: {0}." -f $paridade),
             '- Placeholders and escape sequences compared with the English source: 0 divergences.',
             '- No code file was modified.', '',
             'Per-file parity:', '', $resumoChaves, '',

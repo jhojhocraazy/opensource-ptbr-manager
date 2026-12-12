@@ -143,6 +143,7 @@ function Get-PerfilWorkflow {
     $perfil = [ordered]@{
         nome                  = $Rotulo
         execucoes             = 0
+        emAndamento           = $false
         ultimoNumero          = $null
         ultimoEvento          = ''
         ultimoStatus          = 'sem-execucao'
@@ -155,8 +156,13 @@ function Get-PerfilWorkflow {
     }
     if ($null -eq $resposta) { return $perfil }
 
-    $todas = @($resposta.workflow_runs)
-    $perfil.execucoes = $todas.Count
+    # Medir somente execucoes concluidas: quando o job roda, a execucao dona da cadeia
+    # ainda esta em andamento e apareceria como 'in_progress', derrubando o placar para
+    # amarelo em toda medicao.
+    $brutas = @($resposta.workflow_runs)
+    $perfil.execucoes = $brutas.Count
+    $perfil.emAndamento = @($brutas | Where-Object { $_.status -ne 'completed' }).Count -gt 0
+    $todas = @($brutas | Where-Object { $_.status -eq 'completed' })
     if ($todas.Count -eq 0) { return $perfil }
 
     $ultima = $todas[0]
@@ -422,12 +428,12 @@ if ($prOficialAbertas -eq $null) { $prOficialAbertas = 0 }
 if ($prOficialMescladas -eq $null) { $prOficialMescladas = 0 }
 
 $linhasPlacar = @(
-    '| Projeto | Idioma | Chaves | Cobertura | Lacunas | Órfãs | PRs abertas (fork) | PRs mescladas (oficial) | Última sync | Saúde |'
+    '| Projeto | Idioma | Chaves | Cobertura | Lacunas | Órfãs | PRs abertas (oficial) | PRs mescladas (oficial) | Última sync | Saúde |'
     '|---|---|---|---|---|---|---|---|---|---|'
     ('| {0} | {1} | {2} / {3} | {4} | {5} | {6} | {7} | {8} | {9} | {10} {11} |' -f `
         $ProjectName, $Locale, (Format-Inteiro $traduzidas), (Format-Inteiro $enTotal), `
         (Format-Percentual $cobertura), (Format-Inteiro $lacunas), (Format-Inteiro $orfas), `
-        (Format-Inteiro $prForkAbertas), (Format-Inteiro $prOficialMescladas), `
+        (Format-Inteiro $prOficialAbertas), (Format-Inteiro $prOficialMescladas), `
         (Format-Utc $perfilSync.ultimaEm), $icone, $rotulo)
 )
 
@@ -449,6 +455,10 @@ $linhasEsteira = @(
     ('- Última falha registrada: {0}' -f (Format-Utc $perfilSync.ultimaFalhaEm))
     ('- Fila `i18n-batch` aberta no fork: **{0}** PR(s)' -f $prForkAbertas)
 )
+$emAndamento = @(@($perfilSync, $perfilUpstream, $perfilWatchdog) | Where-Object { $_.emAndamento } | ForEach-Object { $_.nome })
+if ($emAndamento.Count -gt 0) {
+    $linhasEsteira += ('- Execução em andamento durante a medição: `{0}`' -f ($emAndamento -join '`, `'))
+}
 if ($script:Degradado) {
     $linhasEsteira += ('- Estado degradado: {0}' -f ($script:Notas -join ' | '))
 }
