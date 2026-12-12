@@ -491,5 +491,19 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git commit -m 'chore(dashboard): atualizar placar da esteira'
           if ($LASTEXITCODE -ne 0) { throw "commit do placar falhou" }
-          git push
-          if ($LASTEXITCODE -ne 0) { throw "push do placar falhou" }
+          # O checkout fixa o SHA do gatilho, e o job sync pode ter empurrado o
+          # commit do baseline durante este mesmo run. Reintegra antes de publicar.
+          for ($tentativa = 1; $tentativa -le 3; $tentativa++) {
+            git fetch origin main
+            if ($LASTEXITCODE -ne 0) { throw "fetch do placar falhou" }
+            git rebase origin/main
+            if ($LASTEXITCODE -ne 0) {
+              git rebase --abort | Out-Null
+              throw "rebase do placar falhou"
+            }
+            git push origin HEAD:main
+            if ($LASTEXITCODE -eq 0) { Write-Output "placar publicado na tentativa $tentativa"; exit 0 }
+            Write-Output "::warning title=PUSH RETRY::tentativa $tentativa falhou; repetindo"
+            Start-Sleep -Seconds 3
+          }
+          throw "push do placar falhou apos 3 tentativas"
