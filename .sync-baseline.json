@@ -1,12 +1,12 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T16:10:00.0000000Z",
+  "updatedAt": "2026-12-12T18:01:55.6127403+00:00",
   "repos": {
     "NuvioMobile": {
-      "baseCommit": "d0241f2b5651b0dfd00f497f03a7faa158ba72ca",
+      "baseCommit": "5854fc23d9012674b1a0502f84811d8d07d6aef4",
       "upstreamRef": "upstream/cmp-rewrite",
-      "updatedAt": "2026-12-12T16:10:00.0000000Z",
-      "note": "Cobertura 100%: 3.311/3.311 chaves (string + plurals), entregues em #17, #18, #19 e #20"
+      "updatedAt": "2026-12-12T18:01:55.6089142+00:00",
+      "note": "Base fixada após ciclo de sincronização"
     }
   }
 }
