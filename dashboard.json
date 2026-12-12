@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "medidoEm": "2026-12-12T03:25:33Z",
+  "conteudoHash": "5479797aec2b466b900db2e198e3ef9770354b70067ebd63568d9ef4f714d764",
+  "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
+  "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
+  "manager": "jhojhocraazy/opensource-ptbr-manager",
+  "estadoGeral": "verde",
+  "degradado": false,
+  "notas": [],
+  "projetos": [
+    {
+      "nome": "NuvioMobile",
+      "idioma": "pt-BR",
+      "fork": "jhojhocraazy/NuvioMobile",
+      "upstream": "NuvioMedia/NuvioMobile",
+      "branch": "cmp-rewrite",
+      "forkCommit": "3979274993bb637d1c72a8c779fcf86f6a37f1a1",
+      "upstreamCommit": "d0241f2b5651b0dfd00f497f03a7faa158ba72ca",
+      "chaves": {
+        "en": 3311,
+        "traduzidas": 3305,
+        "cobertura": 99.8,
+        "lacunas": 6,
+        "orfas": 0,
+        "arquivos": 10
+      },
+      "prs": {
+        "forkAbertas": 0,
+        "forkMescladas": 8,
+        "oficialAbertas": 0,
+        "oficialMescladas": 11
+      },
+      "ultimaSincronizacao": "2026-12-11T23:06:40Z"
+    }
+  ],
+  "esteira": {
+    "sync": {
+      "nome": "sync",
+      "execucoes": 9,
+      "ultimoNumero": 9,
+      "ultimoEvento": "schedule",
+      "ultimoStatus": "success",
+      "ultimaEm": "2026-12-11T23:06:40Z",
+      "duracaoSegundos": 59,
+      "sucessosConsecutivos": 2,
+      "falhasConsecutivas": 0,
+      "ultimaFalhaEm": "2026-12-10T21:31:53Z",
+      "estado": "verde"
+    },
+    "upstream": {
+      "nome": "upstream",
+      "execucoes": 5,
+      "ultimoNumero": 5,
+      "ultimoEvento": "schedule",
+      "ultimoStatus": "success",
+      "ultimaEm": "2026-12-11T23:47:48Z",
+      "duracaoSegundos": 22,
+      "sucessosConsecutivos": 3,
+      "falhasConsecutivas": 0,
+      "ultimaFalhaEm": "2026-12-10T22:37:59Z",
+      "estado": "verde"
+    },
+    "watchdog": {
+      "nome": "watchdog",
+      "execucoes": 0,
+      "ultimoNumero": null,
+      "ultimoEvento": "",
+      "ultimoStatus": "sem-execucao",
+      "ultimaEm": null,
+      "duracaoSegundos": null,
+      "sucessosConsecutivos": 0,
+      "falhasConsecutivas": 0,
+      "ultimaFalhaEm": null,
+      "estado": "sem-dado"
+    }
+  }
+}

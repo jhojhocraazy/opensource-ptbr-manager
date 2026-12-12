@@ -1,0 +1,70 @@
+name: Watchdog Sync
+
+# Rede de seguranca contra atraso ou descarte do evento schedule.
+# O GitHub documenta que o schedule pode ser atrasado em periodos de alta carga
+# e que jobs enfileirados podem ser descartados. Este workflow mede a ausencia:
+# se nao houver execucao concluida do Nuvio Sync nas ultimas 26 horas, ele
+# dispara o sync na hora. Caso contrario, encerra em silencio com sucesso.
+
+on:
+  schedule:
+    # 24 minutos depois de cada alvo (37 3 e 41 15), em minutos primos.
+    - cron: "7 4,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: watchdog-sync
+  cancel-in-progress: false
+
+jobs:
+  vigiar:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GH_PAT }}
+    steps:
+      - name: Verificar a ultima execucao do Nuvio Sync
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $limiteHoras = 26
+          $agora = (Get-Date).ToUniversalTime()
+          $desde = $agora.AddHours(-$limiteHoras)
+          Write-Output "janela=$($desde.ToString('o')) ate=$($agora.ToString('o'))"
+
+          $resposta = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/nuvio-sync.yml/runs?per_page=30"
+          if ($LASTEXITCODE -ne 0) { throw "consulta de execucoes falhou" }
+          $todas = @(($resposta | ConvertFrom-Json).workflow_runs)
+          Write-Output "execucoes_analisadas=$($todas.Count)"
+          if ($todas.Count -eq 0) {
+            Write-Output "::warning title=SEM HISTORICO::Nenhuma execucao do Nuvio Sync encontrada; nada a comparar."
+            exit 0
+          }
+
+          $emAndamento = @($todas | Where-Object { $_.status -ne 'completed' })
+          $concluidas = @($todas | Where-Object {
+            $_.status -eq 'completed' -and ([datetime]$_.created_at).ToUniversalTime() -ge $desde
+          })
+
+          if ($concluidas.Count -gt 0) {
+            $ultima = $concluidas[0]
+            Write-Output ("saudavel: execucao #{0} concluida em {1} ({2})" -f $ultima.run_number, ([datetime]$ultima.created_at).ToUniversalTime().ToString('o'), $ultima.conclusion)
+            exit 0
+          }
+
+          if ($emAndamento.Count -gt 0) {
+            $rodando = $emAndamento[0]
+            Write-Output ("em andamento: execucao #{0} com status {1}; watchdog nao dispara" -f $rodando.run_number, $rodando.status)
+            exit 0
+          }
+
+          $maisRecente = $todas[0]
+          $idadeHoras = [Math]::Round(($agora - ([datetime]$maisRecente.created_at).ToUniversalTime()).TotalHours, 1)
+          Write-Output ("::warning title=SYNC ATRASADO::Ultima execucao #{0} criada em {1} ({2}h atras); janela de {3}h sem execucao concluida." -f $maisRecente.run_number, ([datetime]$maisRecente.created_at).ToUniversalTime().ToString('o'), $idadeHoras, $limiteHoras)
+
+          gh workflow run nuvio-sync.yml --ref main
+          if ($LASTEXITCODE -ne 0) { throw "dispatch do nuvio-sync falhou" }
+          Write-Output "dispatch do nuvio-sync solicitado com sucesso"

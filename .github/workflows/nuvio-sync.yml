@@ -2,7 +2,10 @@ name: Nuvio Sync
 
 on:
   schedule:
-    - cron: "0 6 * * *"
+    # Minutos primos fora do topo da hora: o minuto :00 e o horario de maior
+    # carga do GitHub Actions e o evento schedule pode ser atrasado ou descartado.
+    - cron: "37 3 * * *"
+    - cron: "41 15 * * *"
   workflow_dispatch:
 
 permissions:
@@ -289,3 +292,67 @@ jobs:
             }
             if ($LASTEXITCODE -ne 0) { throw "abertura da PR de $file falhou" }
           }
+
+  # ---------------------------------------------------------------------------
+  # Placar da esteira: regua unica (EN do upstream vivo x catalogo pt-BR do fork)
+  # ---------------------------------------------------------------------------
+  dashboard:
+    needs: [sync]
+    if: always()
+    runs-on: windows-latest
+    concurrency:
+      group: dashboard
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ secrets.GH_PAT }}
+      FORK: jhojhocraazy/NuvioMobile
+      UPSTREAM: NuvioMedia/NuvioMobile
+      BRANCH: cmp-rewrite
+    steps:
+      - name: Checkout manager
+        uses: actions/checkout@v4
+
+      - name: Preparar clone do fork fora do checkout
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ws = Join-Path $env:RUNNER_TEMP 'i18n-ws'
+          New-Item -ItemType Directory -Force -Path $ws | Out-Null
+          $repo = Join-Path $ws 'NuvioMobile'
+          git clone --depth 1 --branch $env:BRANCH "https://x-access-token:$env:GH_TOKEN@github.com/$env:FORK.git" $repo
+          if ($LASTEXITCODE -ne 0) { throw "clone do fork falhou" }
+          git -C $repo remote add upstream "https://github.com/$env:UPSTREAM.git"
+          git -C $repo fetch upstream $env:BRANCH --depth=1 --no-tags
+          if ($LASTEXITCODE -ne 0) { throw "fetch do upstream falhou" }
+          $shaUp = (git -C $repo rev-parse "upstream/$env:BRANCH").Trim()
+          $shaFork = (git -C $repo rev-parse HEAD).Trim()
+          Write-Output "fork=$shaFork upstream=$shaUp"
+
+      - name: Coletar metricas e renderizar placar
+        id: placar
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ws = Join-Path $env:RUNNER_TEMP 'i18n-ws'
+          $repo = Join-Path $ws 'NuvioMobile'
+          $coletor = Join-Path $env:GITHUB_WORKSPACE '.github/scripts/dashboard.ps1'
+          & $coletor -Workspace $ws -RepoPath $repo -ManagerRoot $env:GITHUB_WORKSPACE -Fork $env:FORK -Upstream $env:UPSTREAM -Branch $env:BRANCH -ManagerRepo $env:GITHUB_REPOSITORY
+          Write-Output "placar mudou: $($steps.placar.outputs.changed)"
+
+      - name: Publicar placar se mudou
+        if: steps.placar.outputs.changed == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          git add -- README.md dashboard.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Output 'placar sem mudanca real'; exit 0 }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(dashboard): atualizar placar da esteira'
+          if ($LASTEXITCODE -ne 0) { throw "commit do placar falhou" }
+          git push
+          if ($LASTEXITCODE -ne 0) { throw "push do placar falhou" }

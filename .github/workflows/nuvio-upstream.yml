@@ -2,7 +2,10 @@ name: Nuvio Upstream
 
 on:
   schedule:
-    - cron: "30 6 * * *"
+    # Rede de seguranca. O gatilho principal e o workflow_run do Nuvio Sync.
+    # Minutos primos evitam o topo da hora, onde o schedule mais atrasa.
+    - cron: "11 4 * * *"
+    - cron: "17 16 * * *"
   workflow_run:
     workflows: ["Nuvio Sync"]
     types: [completed]
