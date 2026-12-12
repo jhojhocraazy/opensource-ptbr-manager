@@ -1,0 +1,39 @@
+# Temporários de workspace da esteira
+/ws/
+/tmp/
+/.tmp/
+
+# Logs e saídas locais
+*.log
+*.out
+*.err
+delta.json
+probe.xml
+
+# PowerShell
+*.clixml
+*.pssc
+*.ps1xml.bak
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Editores
+.vscode/
+.idea/
+*.swp
+*~
+
+# Ambiente e credenciais locais (nunca versionar)
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+secrets.*
+
+# Dependências locais (os projetos vêm por submódulo)
+node_modules/
+__pycache__/

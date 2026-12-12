@@ -1,0 +1,13 @@
+# Toda alteração exige revisão do mantenedor.
+*                                   @jhojhocraazy
+
+# Caminhos críticos: automação, política de tradução e placar.
+/.github/                           @jhojhocraazy
+/.github/workflows/                 @jhojhocraazy
+/.github/scripts/                   @jhojhocraazy
+/AGENTS.md                          @jhojhocraazy
+/GLOSSARIO.md                       @jhojhocraazy
+/README.md                          @jhojhocraazy
+/dashboard.json                     @jhojhocraazy
+/SECURITY.md                        @jhojhocraazy
+/LICENSE                            @jhojhocraazy

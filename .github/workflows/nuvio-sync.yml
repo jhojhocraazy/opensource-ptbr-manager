@@ -71,12 +71,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "sync-check falhou" }
           $d = Get-Content $json -Raw | ConvertFrom-Json
           $pending = [int]$d.summary.pendingKeys
-          Write-Output "pending=$pending"
+          $missing = [int]$d.summary.missingKeys
+          # Lacunas tambem sao trabalho: sem isso o pipeline nunca alcanca 100% de cobertura.
+          $trabalho = $pending + $missing
+          Write-Output "pending=$pending missing=$missing trabalho=$trabalho"
           "pending=$pending" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "missing=$missing" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "trabalho=$trabalho" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           Copy-Item $json (Join-Path $env:GITHUB_WORKSPACE 'delta.json') -Force
 
       - name: Translate and open one pull request per file
-        if: steps.delta.outputs.pending != '0'
+        if: steps.delta.outputs.trabalho != '0'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -89,24 +94,94 @@ jobs:
           $baseRef = "origin/$env:BRANCH"
           $delta = Get-Content (Join-Path $env:GITHUB_WORKSPACE 'delta.json') -Raw | ConvertFrom-Json
           $agents = Get-Content 'AGENTS.md' -Raw
-          $changed = @($delta.repos[0].files | Where-Object { ($_.added.Count + $_.modified.Count) -gt 0 -or $_.missing.Count -gt 0 })
+          $glossario = if (Test-Path 'GLOSSARIO.md') { Get-Content 'GLOSSARIO.md' -Raw } else { '' }
+          $changed = @($delta.repos[0].files | Where-Object { ($_.added.Count + $_.modified.Count + $_.missing.Count) -gt 0 })
           Write-Output "arquivos com trabalho: $($changed.Count)"
           if ($changed.Count -eq 0) { exit 0 }
 
-          function Read-Strings([string]$path) {
+          # Le <string> e <plurals> com a MESMA definicao do sync-check.ps1: ignora
+          # nome vazio e translatable="false". A ordem das quantities segue o EN.
+          function Read-ResourceMap([string]$path) {
             $doc = [xml](Get-Content -Raw $path)
             $map = [ordered]@{}
-            foreach ($s in @($doc.resources.string)) { $map[$s.name] = $s.InnerText }
+            foreach ($node in $doc.DocumentElement.ChildNodes) {
+              if ($node.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+              $nome = [string]$node.GetAttribute('name')
+              if ([string]::IsNullOrWhiteSpace($nome)) { continue }
+              if ($node.GetAttribute('translatable') -eq 'false') { continue }
+              if ($node.LocalName -eq 'string') {
+                $map[$nome] = [pscustomobject]@{ kind = 'string'; text = [string]$node.InnerText }
+                continue
+              }
+              if ($node.LocalName -eq 'plurals') {
+                $itens = [ordered]@{}
+                foreach ($item in $node.ChildNodes) {
+                  if ($item.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+                  if ($item.LocalName -ne 'item') { continue }
+                  $itens[[string]$item.GetAttribute('quantity')] = [string]$item.InnerText
+                }
+                $map[$nome] = [pscustomobject]@{ kind = 'plurals'; items = $itens }
+              }
+            }
             return $map
           }
+
           function Esc([string]$s) {
-            $s = $s -replace '&','&amp;'
-            $s = $s -replace '<','&lt;'
-            $s = $s -replace '>','&gt;'
+            $s = $s -replace '&', '&amp;'
+            $s = $s -replace '<', '&lt;'
+            $s = $s -replace '>', '&gt;'
             return $s
           }
+
           function Placeholders([string]$s) {
             return ((([regex]::Matches($s, '%(\d+\$)?[sd]') | ForEach-Object { $_.Value }) | Sort-Object) -join ',')
+          }
+
+          function New-ResourceLines([string]$key, $update, [string]$indent) {
+            if ($update.kind -eq 'plurals') {
+              $linhas = [System.Collections.Generic.List[string]]::new()
+              $linhas.Add($indent + '<plurals name="' + $key + '">')
+              foreach ($q in $update.en.items.Keys) {
+                $texto = [string]$update.en.items[$q]
+                if ($null -ne $update.novo -and $update.novo.Contains($q)) { $texto = [string]$update.novo[$q] }
+                elseif ($null -ne $update.pt -and $null -ne $update.pt.items -and $update.pt.items.Contains($q)) { $texto = [string]$update.pt.items[$q] }
+                $linhas.Add($indent + '    <item quantity="' + $q + '">' + (Esc $texto) + '</item>')
+              }
+              $linhas.Add($indent + '</plurals>')
+              return $linhas.ToArray()
+            }
+            $texto = [string]$update.en.text
+            if ($null -ne $update.novo) { $texto = [string]$update.novo }
+            elseif ($null -ne $update.pt) { $texto = [string]$update.pt.text }
+            return @($indent + '<string name="' + $key + '">' + (Esc $texto) + '</string>')
+          }
+
+          # Converte o XML em blocos: uma <string> por linha, um <plurals> por conjunto
+          # de linhas, e o resto como linha crua. Permite substituir/inserir/mover sem
+          # quebrar a estrutura e preserva a ordem relativa ao EN na insercao.
+          function Get-SourceBlocks([string[]]$linhas) {
+            $blocos = [System.Collections.Generic.List[object]]::new()
+            $i = 0
+            while ($i -lt $linhas.Count) {
+              $linha = $linhas[$i]
+              $indent = $linha -replace '^(\s*).*$', '$1'
+              if ($linha -match '<plurals\s+name="([^"]+)"') {
+                $chave = $matches[1]
+                $j = $i
+                while ($j -lt ($linhas.Count - 1) -and $linhas[$j] -notmatch '</plurals>') { $j++ }
+                $blocos.Add([pscustomobject]@{ Key = $chave; Kind = 'plurals'; Indent = $indent; Lines = @($linhas[$i..$j]) })
+                $i = $j + 1
+                continue
+              }
+              if ($linha -match '<string\s+name="([^"]+)"') {
+                $blocos.Add([pscustomobject]@{ Key = $matches[1]; Kind = 'string'; Indent = $indent; Lines = @($linha) })
+                $i++
+                continue
+              }
+              $blocos.Add([pscustomobject]@{ Key = ''; Kind = 'raw'; Indent = ''; Lines = @($linha) })
+              $i++
+            }
+            return $blocos
           }
 
           foreach ($f in $changed) {
@@ -119,33 +194,46 @@ jobs:
             git -C $repo checkout -B $branch $baseRef
             if ($LASTEXITCODE -ne 0) { throw "checkout de $branch a partir de $baseRef falhou" }
 
-            $enPath = Join-Path $repo $rel
             $ptPath = Join-Path $repo $ptRel
-            if (-not (Test-Path $enPath)) { throw "EN ausente: $rel" }
+            if (-not (Test-Path $ptPath)) { throw "alvo ausente no fork: $ptRel" }
             $enRaw = git -C $repo show "upstream/$($env:BRANCH):$rel"
             if ($LASTEXITCODE -ne 0) { throw "EN ausente no upstream: $rel" }
             $enTmp = Join-Path $env:RUNNER_TEMP ("en-" + $file)
             [System.IO.File]::WriteAllText($enTmp, (($enRaw -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
-            $en = Read-Strings $enTmp
-            $pt = if (Test-Path $ptPath) { Read-Strings $ptPath } else { [ordered]@{} }
+            $en = Read-ResourceMap $enTmp
+            $pt = Read-ResourceMap $ptPath
 
             $orphans = @($pt.Keys | Where-Object { -not $en.Contains($_) })
-            $newKeys = @(@(@($f.added) + @($f.modified)) | Where-Object { $en.Contains($_) } | Select-Object -Unique)
-            $updates = @{}
+            # Trabalho por chave: 'modified' sempre precisa (o EN mudou); 'added' e
+            # 'missing' so entram se a chave ainda nao existir no pt-BR. Sem isso a
+            # esteira retraduziria a cada execucao chaves que o fork ja traduziu.
+            $alvos = [System.Collections.Generic.List[string]]::new()
+            foreach ($k in @($f.modified)) { if ($en.Contains($k)) { $alvos.Add($k) } }
+            foreach ($k in @(@($f.added) + @($f.missing))) { if ($en.Contains($k) -and -not $pt.Contains($k)) { $alvos.Add($k) } }
+            $newKeys = @($alvos | Select-Object -Unique)
+            $updates = [ordered]@{}
             foreach ($k in $newKeys) {
-              $current = if ($pt.Contains($k)) { $pt[$k] } else { '' }
-              $updates[$k] = [pscustomobject]@{ en = $en[$k]; pt = $current }
+              $atual = if ($pt.Contains($k)) { $pt[$k] } else { $null }
+              $updates[$k] = [pscustomobject]@{ kind = $en[$k].kind; en = $en[$k]; pt = $atual; novo = $null }
             }
-            Write-Output "$file : novas/modificadas=$($updates.Count) orfas=$($orphans.Count)"
+            Write-Output "$file : trabalho=$($updates.Count) orfas=$($orphans.Count)"
             if ($updates.Count -eq 0 -and $orphans.Count -eq 0) { continue }
 
             if ($updates.Count -gt 0) {
               $lista = @(foreach ($k in $updates.Keys) {
-                [pscustomobject]@{ chave = $k; en = $updates[$k].en; pt_atual = $updates[$k].pt }
+                $u = $updates[$k]
+                if ($u.kind -eq 'plurals') {
+                  $atualItens = if ($null -ne $u.pt) { $u.pt.items } else { [ordered]@{} }
+                  [pscustomobject]@{ chave = $k; tipo = 'plurals'; en = $u.en.items; pt_atual = $atualItens }
+                }
+                else {
+                  $atualTexto = if ($null -ne $u.pt) { [string]$u.pt.text } else { '' }
+                  [pscustomobject]@{ chave = $k; tipo = 'string'; en = [string]$u.en.text; pt_atual = $atualTexto }
+                }
               })
-              $entradas = $lista | ConvertTo-Json -Depth 4 -AsArray
-              $sistema = 'Voce e o agente de localizacao pt-BR do NuvioMobile. Siga o AGENTS.md. Responda SOMENTE com um objeto JSON valido, sem markdown, mapeando cada chave para a traducao pt-BR. Preserve placeholders, nomes de servico e marcas. Use caixa de frase, sem gerundio, badge com no maximo 14 caracteres, rotulo de secao ate 32, descricao ate 100 quando possivel.'
-              $usuario = "AGENTS.md:`n$agents`n`nArquivo: $file`nEntradas:`n$entradas"
+              $entradas = $lista | ConvertTo-Json -Depth 6 -AsArray
+              $sistema = 'Voce e o agente de localizacao pt-BR do NuvioMobile. Siga o AGENTS.md e o GLOSSARIO.md. Responda SOMENTE com um objeto JSON valido, sem markdown, mapeando cada chave para a traducao pt-BR. Quando tipo for string, o valor e uma string. Quando tipo for plurals, o valor e um objeto com exatamente as mesmas quantities do EN, na mesma ordem. Preserve placeholders, nomes de servico e marcas. Use caixa de frase, sem gerundio, badge com no maximo 14 caracteres, rotulo de secao ate 32, descricao ate 100 quando possivel.'
+              $usuario = "GLOSSARIO.md:`n$glossario`n`nAGENTS.md:`n$agents`n`nArquivo: $file`nEntradas:`n$entradas"
               $payload = @{
                 model = 'deepseek-chat'
                 temperature = 0.2
@@ -163,65 +251,77 @@ jobs:
 
               foreach ($k in $updates.Keys) {
                 $prop = $mapa.PSObject.Properties[$k]
-                if (-not $prop -or [string]::IsNullOrWhiteSpace([string]$prop.Value)) { throw "traducao ausente para $k em $file" }
-                $novo = [string]$prop.Value
-                if ((Placeholders $novo) -ne (Placeholders $updates[$k].en)) { throw "placeholders divergentes em $k" }
-                if ($k -match 'badge_(available|unavailable|season_pack|episode_failed|episode_played)$' -and $novo.Length -gt 14 -and $novo -notmatch '%') { throw "emblema $k com $($novo.Length) caracteres (limite 14)" }
-                $updates[$k].pt = $novo
+                if (-not $prop) { throw "traducao ausente para $k em $file" }
+                $u = $updates[$k]
+                if ($u.kind -eq 'plurals') {
+                  $novosItens = [ordered]@{}
+                  foreach ($q in $u.en.items.Keys) {
+                    $itemProp = $prop.Value.PSObject.Properties[$q]
+                    if (-not $itemProp -or [string]::IsNullOrWhiteSpace([string]$itemProp.Value)) { throw "plural $k/$q sem traducao em $file" }
+                    $novo = [string]$itemProp.Value
+                    if ((Placeholders $novo) -ne (Placeholders $u.en.items[$q])) { throw "placeholders divergentes em $k/$q ($file)" }
+                    $novosItens[$q] = $novo
+                  }
+                  foreach ($extra in @($prop.Value.PSObject.Properties.Name)) {
+                    if (-not $u.en.items.Contains($extra)) { throw "quantity inesperada '$extra' em $k ($file)" }
+                  }
+                  $updates[$k].novo = $novosItens
+                }
+                else {
+                  if ([string]::IsNullOrWhiteSpace([string]$prop.Value)) { throw "traducao ausente para $k em $file" }
+                  $novo = [string]$prop.Value
+                  if ((Placeholders $novo) -ne (Placeholders $u.en.text)) { throw "placeholders divergentes em $k ($file)" }
+                  if ($k -match 'badge_(available|unavailable|season_pack|episode_failed|episode_played)$' -and $novo.Length -gt 14 -and $novo -notmatch '%') { throw "emblema $k com $($novo.Length) caracteres (limite 14)" }
+                  $updates[$k].novo = $novo
+                }
               }
               Write-Output "traducoes validadas em $file"
             }
 
-            if (-not (Test-Path $ptPath)) {
-              $linhas = New-Object System.Collections.Generic.List[string]
-              $linhas.Add('<?xml version="1.0" encoding="utf-8"?>')
-              $linhas.Add('<resources>')
-              foreach ($k in $en.Keys) {
-                $texto = if ($updates.ContainsKey($k)) { $updates[$k].pt } else { $en[$k] }
-                $linhas.Add(('    <string name="{0}">{1}</string>' -f $k, (Esc $texto)))
-              }
-              $linhas.Add('</resources>')
-              [System.IO.File]::WriteAllLines($ptPath, $linhas, [System.Text.UTF8Encoding]::new($false))
+            $indentPadrao = '    '
+            $atuais = [System.IO.File]::ReadAllLines($ptPath)
+            $blocos = @(Get-SourceBlocks $atuais)
+            $posicao = @{}
+            for ($i = 0; $i -lt $blocos.Count; $i++) {
+              if ($blocos[$i].Key) { $posicao[$blocos[$i].Key] = $i }
             }
-            else {
-              $atuais = [System.IO.File]::ReadAllLines($ptPath)
-              $linhas = New-Object System.Collections.Generic.List[string]
-              foreach ($l in $atuais) {
-                if ($l -match '<string\s+name="([^"]+)"') {
-                  $k = $matches[1]
-                  if ($orphans -contains $k) { continue }
-                  if ($updates.ContainsKey($k)) {
-                    $indent = ($l -replace '^(\s*).*$', '$1')
-                    $linhas.Add(('{0}<string name="{1}">{2}</string>' -f $indent, $k, (Esc $updates[$k].pt)))
-                    continue
-                  }
-                }
-                $linhas.Add($l)
+            $indiceFechamento = -1
+            for ($i = 0; $i -lt $blocos.Count; $i++) {
+              if ($blocos[$i].Kind -eq 'raw' -and $blocos[$i].Lines[0] -match '^\s*</resources>') { $indiceFechamento = $i }
+            }
+            if ($indiceFechamento -lt 0) { throw "fechamento </resources> ausente em $ptRel" }
+
+            $insercoes = @{}
+            $enKeys = @($en.Keys)
+            foreach ($k in $updates.Keys) {
+              if ($posicao.ContainsKey($k)) { continue }
+              $ancora = $indiceFechamento
+              $idxEn = [array]::IndexOf($enKeys, $k)
+              for ($n = $idxEn + 1; $n -lt $enKeys.Count; $n++) {
+                if ($posicao.ContainsKey($enKeys[$n])) { $ancora = $posicao[$enKeys[$n]]; break }
               }
-              $presentes = @{}
-              for ($i = 0; $i -lt $linhas.Count; $i++) {
-                if ($linhas[$i] -match '<string\s+name="([^"]+)"') { $presentes[$matches[1]] = $i }
-              }
-              $insercoes = New-Object System.Collections.Generic.List[object]
-              $enKeys = @($en.Keys)
-              for ($e = 0; $e -lt $enKeys.Count; $e++) {
-                $k = $enKeys[$e]
-                if (-not $updates.ContainsKey($k) -or $presentes.ContainsKey($k)) { continue }
-                $anchor = -1
-                for ($n = $e + 1; $n -lt $enKeys.Count; $n++) {
-                  if ($presentes.ContainsKey($enKeys[$n])) { $anchor = $presentes[$enKeys[$n]]; break }
-                }
-                if ($anchor -lt 0) {
-                  for ($j = $linhas.Count - 1; $j -ge 0; $j--) { if ($linhas[$j] -match '^\s*</resources>') { $anchor = $j; break } }
-                }
-                $insercoes.Add([pscustomobject]@{ Index = $anchor; Line = ('    <string name="{0}">{1}</string>' -f $k, (Esc $updates[$k].pt)) })
-              }
-              foreach ($ins in ($insercoes | Sort-Object Index -Descending)) { $linhas.Insert($ins.Index, $ins.Line) }
-              [System.IO.File]::WriteAllLines($ptPath, $linhas, [System.Text.UTF8Encoding]::new($false))
+              if (-not $insercoes.ContainsKey($ancora)) { $insercoes[$ancora] = [System.Collections.Generic.List[string]]::new() }
+              foreach ($nl in @(New-ResourceLines $k $updates[$k] $indentPadrao)) { $insercoes[$ancora].Add($nl) }
             }
 
-            $doc = [xml](Get-Content -Raw $ptPath)
-            $ptKeys = @($doc.resources.string | ForEach-Object { $_.name })
+            $saida = [System.Collections.Generic.List[string]]::new()
+            for ($i = 0; $i -lt $blocos.Count; $i++) {
+              if ($insercoes.ContainsKey($i)) { foreach ($nl in $insercoes[$i]) { $saida.Add($nl) } }
+              $b = $blocos[$i]
+              if ($b.Key) {
+                if ($orphans -contains $b.Key) { continue }
+                if ($updates.Contains($b.Key)) {
+                  foreach ($nl in @(New-ResourceLines $b.Key $updates[$b.Key] $b.Indent)) { $saida.Add($nl) }
+                  continue
+                }
+              }
+              foreach ($l in $b.Lines) { $saida.Add($l) }
+            }
+            [System.IO.File]::WriteAllLines($ptPath, $saida, [System.Text.UTF8Encoding]::new($false))
+
+            [void][xml](Get-Content -Raw $ptPath)
+            $ptMap = Read-ResourceMap $ptPath
+            $ptKeys = @($ptMap.Keys)
             $orfaFinal = @($ptKeys | Where-Object { -not $en.Contains($_) })
             $pendFinal = @($en.Keys | Where-Object { $ptKeys -notcontains $_ })
             if ($orfaFinal.Count -gt 0 -or $pendFinal.Count -gt 0) {
@@ -240,7 +340,7 @@ jobs:
 
             $corpo = @(
               '## Summary', '',
-              ("Traduz as {0} chaves novas ou modificadas de ``values-pt-rBR/{1}`` e remove as chaves orfas que nao existem mais no EN. Aplicado automaticamente pelo opensource-ptbr-manager." -f $updates.Count, $file), '',
+              ("Aplica as {0} chaves novas, modificadas ou lacunas de ``values-pt-rBR/{1}``: traduz, remove as chaves orfas que nao existem mais no EN e cobre as lacunas. Aplicado automaticamente pelo opensource-ptbr-manager." -f $updates.Count, $file), '',
               '## PR type', '',
               '- [ ] Reproducible bug fix',
               '- [ ] UI glitch/bug fix',
@@ -250,7 +350,7 @@ jobs:
               '- [x] Translation/localization only',
               '- [ ] Approved larger or directional change', '',
               '## Why', '',
-              'O upstream alterou chaves de traducao e a esteira central aplicou as traducoes seguindo o AGENTS.md, com placeholders e limites validados.', '',
+              'O upstream alterou chaves de traducao e a esteira central aplicou as traducoes seguindo o AGENTS.md e o GLOSSARIO.md, com placeholders e limites validados, incluindo blocos de plural.', '',
               '## Issue or approval', '',
               'No linked issue: translation/localization only.', '',
               '## UI / behavior impact', '',
@@ -272,7 +372,7 @@ jobs:
               '## Scope boundaries', '',
               ("Apenas ``{0}``. Nenhum outro arquivo, workflow ou baseline." -f $ptRel), '',
               '## Testing', '',
-              'Paridade EN/pt-BR conferida apos a aplicacao, placeholders comparados com o EN e sintaxe XML validada por parser. Nenhum arquivo de codigo foi alterado.', '',
+              'Paridade EN/pt-BR conferida apos a aplicacao (string + plurals), placeholders comparados item a item com o EN e sintaxe XML validada por parser. Quantities do plural preservadas na ordem do EN. Nenhum arquivo de codigo foi alterado.', '',
               '## Screenshots / Video', '',
               'Not a UI change.', '',
               '## Breaking changes', '',
