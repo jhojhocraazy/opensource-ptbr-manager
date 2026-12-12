@@ -114,13 +114,18 @@ jobs:
           $ptTotal = 0
           $orfaTotal = 0
           $pendTotal = 0
-          # Regua unica de chaves: <string> + <plurals>, a mesma do sync-check.ps1 e da
-          # dashboard. Contar so <string> escondia as chaves de plural nao traduzidas.
+          # Regua unica de chaves, identica ao Get-XmlResourceMap do sync-check.ps1:
+          # conta <string> e <plurals>, ignora nome vazio e ignora translatable="false".
           function Get-ParityKeys([string]$caminho) {
             $doc = [xml](Get-Content -Raw $caminho)
             $chaves = [System.Collections.Generic.List[string]]::new()
-            foreach ($s in @($doc.resources.string)) { $chaves.Add([string]$s.name) }
-            foreach ($p in @($doc.resources.plurals)) { $chaves.Add([string]$p.name) }
+            foreach ($node in $doc.DocumentElement.ChildNodes) {
+              if ($node.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+              $nome = $node.GetAttribute('name')
+              if ([string]::IsNullOrWhiteSpace($nome)) { continue }
+              if ($node.GetAttribute('translatable') -eq 'false') { continue }
+              if ($node.LocalName -eq 'string' -or $node.LocalName -eq 'plurals') { $chaves.Add($nome) }
+            }
             return $chaves
           }
 
