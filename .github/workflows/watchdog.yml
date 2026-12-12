@@ -11,6 +11,11 @@ on:
     # 24 minutos depois de cada alvo (37 3 e 41 15), em minutos primos.
     - cron: "7 4,16 * * *"
   workflow_dispatch:
+    inputs:
+      janela_horas:
+        description: 'Janela em horas para considerar o sync atrasado (padrao 26). Use 0 apenas para testar o ramo de auto-disparo.'
+        required: false
+        default: '26'
 
 permissions:
   contents: read
@@ -25,12 +30,17 @@ jobs:
     runs-on: windows-latest
     env:
       GH_TOKEN: ${{ secrets.GH_PAT }}
+      JANELA_HORAS: ${{ inputs.janela_horas }}
     steps:
       - name: Verificar a ultima execucao do Nuvio Sync
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $limiteHoras = 26
+          if ($env:JANELA_HORAS -and $env:JANELA_HORAS -match '^[0-9]+$') {
+            $limiteHoras = [int]$env:JANELA_HORAS
+            Write-Output "janela informada manualmente: ${limiteHoras}h"
+          }
           $agora = (Get-Date).ToUniversalTime()
           $desde = $agora.AddHours(-$limiteHoras)
           Write-Output "janela=$($desde.ToString('o')) ate=$($agora.ToString('o'))"
