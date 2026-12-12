@@ -393,6 +393,43 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw "abertura da PR de $file falhou" }
           }
 
+      # Sem isso o baseline nunca avanca e o mesmo lote e retraduzido para sempre,
+      # abrindo uma PR nova a cada execucao. O marco so anda quando a entrega foi
+      # aceita: paridade completa e nenhuma PR i18n-batch aberta no fork.
+      - name: Avancar o baseline da entrega aceita
+        if: steps.delta.outputs.missing == '0'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ws = Join-Path $env:GITHUB_WORKSPACE 'ws'
+          $fila = @(gh pr list --repo $env:FORK --state open --label i18n-batch --json number | ConvertFrom-Json)
+          if ($fila.Count -gt 0) {
+            Write-Output "fila=$($fila.Count): baseline nao avanca enquanto houver PR i18n-batch aberta"
+            exit 0
+          }
+          $sc = Join-Path $ws 'sync-check.ps1'
+          & pwsh -NoProfile -File $sc -Root $ws -Repo NuvioMobile -NoFetch -UpdateBaseline -Force -Json | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw "UpdateBaseline falhou" }
+          $novo = Join-Path $ws '.sync-baseline.json'
+          if (-not (Test-Path $novo)) { throw "baseline nao foi gravado" }
+          $atualCommit = (Get-Content '.github\scripts\baseline.json' -Raw | ConvertFrom-Json).repos.NuvioMobile.baseCommit
+          $novoCommit = (Get-Content $novo -Raw | ConvertFrom-Json).repos.NuvioMobile.baseCommit
+          if ($atualCommit -eq $novoCommit) {
+            Write-Output "baseline ja fixado em $novoCommit"
+            exit 0
+          }
+          Copy-Item $novo '.github\scripts\baseline.json' -Force
+          Copy-Item $novo '.sync-baseline.json' -Force
+          git add -- .github/scripts/baseline.json .sync-baseline.json
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Output 'baseline ja estava no marco atual'; exit 0 }
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'chore(baseline): avancar marco da entrega aceita'
+          if ($LASTEXITCODE -ne 0) { throw "commit do baseline falhou" }
+          git push
+          if ($LASTEXITCODE -ne 0) { throw "push do baseline falhou" }
+
   # ---------------------------------------------------------------------------
   # Placar da esteira: regua unica (EN do upstream vivo x catalogo pt-BR do fork)
   # ---------------------------------------------------------------------------
