@@ -75,6 +75,8 @@ jobs:
           $idadeHoras = [Math]::Round(($agora - ([datetime]$maisRecente.created_at).ToUniversalTime()).TotalHours, 1)
           Write-Output ("::warning title=SYNC ATRASADO::Ultima execucao #{0} criada em {1} ({2}h atras); janela de {3}h sem execucao concluida." -f $maisRecente.run_number, ([datetime]$maisRecente.created_at).ToUniversalTime().ToString('o'), $idadeHoras, $limiteHoras)
 
-          gh workflow run nuvio-sync.yml --ref main
+          # --repo e obrigatorio: o job nao faz checkout, logo nao ha .git para o gh inferir
+          # o repositorio. Sem isso o gh aborta com "not a git repository".
+          gh workflow run nuvio-sync.yml --repo $env:GITHUB_REPOSITORY --ref main
           if ($LASTEXITCODE -ne 0) { throw "dispatch do nuvio-sync falhou" }
           Write-Output "dispatch do nuvio-sync solicitado com sucesso"
