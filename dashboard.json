@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-12T03:58:48Z",
-  "conteudoHash": "44f2de53f86a4f5aa8dec47d2a05bfe75eabfa19795c976df418222d99d063e2",
+  "medidoEm": "2026-12-12T04:06:50Z",
+  "conteudoHash": "8223dd87dc4dfacd46864a547555aa261ca6fad37f4aa9a71943abf1c50d8d9f",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -31,50 +31,50 @@
         "oficialAbertas": 1,
         "oficialMescladas": 11
       },
-      "ultimaSincronizacao": "2026-12-12T03:41:32Z"
+      "ultimaSincronizacao": "2026-12-12T03:57:45Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 11,
+      "execucoes": 12,
       "emAndamento": true,
-      "ultimoNumero": 10,
+      "ultimoNumero": 11,
       "ultimoEvento": "workflow_dispatch",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T03:41:32Z",
-      "duracaoSegundos": 87,
-      "sucessosConsecutivos": 3,
+      "ultimaEm": "2026-12-12T03:57:45Z",
+      "duracaoSegundos": 69,
+      "sucessosConsecutivos": 4,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T21:31:53Z",
       "estado": "verde"
     },
     "upstream": {
       "nome": "upstream",
-      "execucoes": 6,
+      "execucoes": 8,
       "emAndamento": false,
-      "ultimoNumero": 6,
-      "ultimoEvento": "workflow_run",
+      "ultimoNumero": 8,
+      "ultimoEvento": "workflow_dispatch",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T03:43:01Z",
-      "duracaoSegundos": 33,
-      "sucessosConsecutivos": 4,
+      "ultimaEm": "2026-12-12T04:03:54Z",
+      "duracaoSegundos": 47,
+      "sucessosConsecutivos": 6,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T22:37:59Z",
       "estado": "verde"
     },
     "watchdog": {
       "nome": "watchdog",
-      "execucoes": 1,
+      "execucoes": 3,
       "emAndamento": false,
-      "ultimoNumero": 1,
+      "ultimoNumero": 3,
       "ultimoEvento": "workflow_dispatch",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T03:41:34Z",
+      "ultimaEm": "2026-12-12T04:05:44Z",
       "duracaoSegundos": 13,
       "sucessosConsecutivos": 1,
       "falhasConsecutivas": 0,
-      "ultimaFalhaEm": null,
+      "ultimaFalhaEm": "2026-12-12T04:03:55Z",
       "estado": "verde"
     }
   }
