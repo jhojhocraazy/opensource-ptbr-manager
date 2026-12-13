@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-12T19:31:38Z",
-  "conteudoHash": "4f07cba0fe917698502058a4bb0ccf8419dde5ee11b3082c03e190d8eee983ac",
+  "medidoEm": "2026-12-13T06:06:31Z",
+  "conteudoHash": "0e2aef86dff142dc25b2d40c9a4e86846c0b092bf2d788b4e07fd382b1f72cdb",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -16,49 +16,49 @@
       "upstream": "NuvioMedia/NuvioMobile",
       "branch": "cmp-rewrite",
       "forkCommit": "83372042e0dd5ede63c69b139e6914cfa5892cb1",
-      "upstreamCommit": "5854fc23d9012674b1a0502f84811d8d07d6aef4",
+      "upstreamCommit": "244f4fa6c285d124347b018f8283f151edd06030",
       "chaves": {
-        "en": 3311,
+        "en": 3316,
         "traduzidas": 3311,
-        "cobertura": 100.0,
-        "lacunas": 0,
+        "cobertura": 99.8,
+        "lacunas": 5,
         "orfas": 0,
         "arquivos": 10
       },
       "prs": {
-        "forkAbertas": 0,
+        "forkAbertas": 1,
         "forkMescladas": 11,
-        "oficialAbertas": 1,
-        "oficialMescladas": 11
+        "oficialAbertas": 0,
+        "oficialMescladas": 12
       },
-      "ultimaSincronizacao": "2026-12-12T18:52:17Z"
+      "ultimaSincronizacao": "2026-12-12T19:30:29Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 18,
+      "execucoes": 19,
       "emAndamento": true,
-      "ultimoNumero": 17,
-      "ultimoEvento": "schedule",
+      "ultimoNumero": 18,
+      "ultimoEvento": "workflow_dispatch",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T18:52:17Z",
-      "duracaoSegundos": 69,
-      "sucessosConsecutivos": 2,
+      "ultimaEm": "2026-12-12T19:30:29Z",
+      "duracaoSegundos": 76,
+      "sucessosConsecutivos": 3,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-12T18:01:11Z",
       "estado": "verde"
     },
     "upstream": {
       "nome": "upstream",
-      "execucoes": 15,
+      "execucoes": 16,
       "emAndamento": false,
-      "ultimoNumero": 15,
-      "ultimoEvento": "schedule",
+      "ultimoNumero": 16,
+      "ultimoEvento": "workflow_run",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-12T19:30:15Z",
-      "duracaoSegundos": 38,
-      "sucessosConsecutivos": 3,
+      "ultimaEm": "2026-12-12T19:31:47Z",
+      "duracaoSegundos": 34,
+      "sucessosConsecutivos": 4,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T22:37:59Z",
       "estado": "verde"
