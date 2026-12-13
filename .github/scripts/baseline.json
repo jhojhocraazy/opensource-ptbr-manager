@@ -1,11 +1,11 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-12T18:01:55.6127403+00:00",
+  "updatedAt": "2026-12-13T06:05:53.4681177+00:00",
   "repos": {
     "NuvioMobile": {
-      "baseCommit": "5854fc23d9012674b1a0502f84811d8d07d6aef4",
-      "upstreamRef": "upstream/cmp-rewrite",
-      "updatedAt": "2026-12-12T18:01:55.6089142+00:00",
+      "baseCommit": "83372042e0dd5ede63c69b139e6914cfa5892cb1",
+      "upstreamRef": "origin/cmp-rewrite",
+      "updatedAt": "2026-12-13T06:05:53.4646204+00:00",
       "note": "Base fixada após ciclo de sincronização"
     }
   }
