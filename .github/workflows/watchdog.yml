@@ -2,9 +2,14 @@ name: Watchdog Sync
 
 # Rede de seguranca contra atraso ou descarte do evento schedule.
 # O GitHub documenta que o schedule pode ser atrasado em periodos de alta carga
-# e que jobs enfileirados podem ser descartados. Este workflow mede a ausencia:
-# se nao houver execucao concluida do Nuvio Sync nas ultimas 26 horas, ele
-# dispara o sync na hora. Caso contrario, encerra em silencio com sucesso.
+# e que jobs enfileirados podem ser descartados.
+#
+# 1. vigiar: se nao houver execucao concluida do Nuvio Sync nas ultimas 26 horas,
+#    dispara o sync na hora.
+# 2. despachante: se houver delta aprovado no fork com a fila i18n-batch zerada,
+#    sem PR aberta no oficial e sem execucao concluida do Nuvio Upstream nas
+#    ultimas 3 horas, dispara o despachante.
+# Em qualquer outro caso, registra que esta saudavel e encerra com sucesso.
 
 on:
   schedule:
@@ -80,3 +85,73 @@ jobs:
           gh workflow run nuvio-sync.yml --repo $env:GITHUB_REPOSITORY --ref main
           if ($LASTEXITCODE -ne 0) { throw "dispatch do nuvio-sync falhou" }
           Write-Output "dispatch do nuvio-sync solicitado com sucesso"
+
+  despachante:
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ secrets.GH_PAT }}
+      UPSTREAM: NuvioMedia/NuvioMobile
+      FORK: jhojhocraazy/NuvioMobile
+      BRANCH: cmp-rewrite
+    steps:
+      - name: Verificar o despachante do upstream
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = "$($env:FORK.Split('/')[0]):$env:BRANCH"
+
+          $filaRaw = gh pr list --repo $env:FORK --state open --label i18n-batch --json number
+          if ($LASTEXITCODE -ne 0) { throw "consulta da fila i18n-batch falhou" }
+          $fila = @($filaRaw | ConvertFrom-Json)
+          Write-Output "fila=$($fila.Count)"
+          if ($fila.Count -gt 0) {
+            Write-Output "fila pendente: aguardando revisao dos arquivos restantes; watchdog nao dispara"
+            exit 0
+          }
+
+          $cmpRaw = gh api "repos/$env:UPSTREAM/compare/$($env:BRANCH)...$head"
+          if ($LASTEXITCODE -ne 0) { throw "comparacao upstream x fork falhou" }
+          $cmp = $cmpRaw | ConvertFrom-Json
+          $arquivos = @($cmp.files | Where-Object { $_.filename -like 'composeApp/src/commonMain/composeResources/values-pt-rBR/*' })
+          Write-Output "arquivos_com_diferenca=$($arquivos.Count)"
+          if ($arquivos.Count -eq 0) {
+            Write-Output "nada pendente: fork e oficial sem diferenca em values-pt-rBR"
+            exit 0
+          }
+
+          $prRaw = gh api "repos/$env:UPSTREAM/pulls?state=open&head=$head&per_page=1"
+          if ($LASTEXITCODE -ne 0) { throw "consulta de PR aberta no oficial falhou" }
+          $prs = @($prRaw | ConvertFrom-Json)
+          if ($prs.Count -gt 0) {
+            Write-Output "despachante saudavel: PR #$($prs[0].number) ja aberta no oficial"
+            exit 0
+          }
+
+          $runsRaw = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/nuvio-upstream.yml/runs?per_page=20"
+          if ($LASTEXITCODE -ne 0) { throw "consulta de execucoes do despachante falhou" }
+          $runs = @(($runsRaw | ConvertFrom-Json).workflow_runs)
+          $agora = (Get-Date).ToUniversalTime()
+          $desde = $agora.AddHours(-3)
+          $concluidas = @($runs | Where-Object {
+            if ($_.status -ne 'completed') { return $false }
+            $fim = if ($_.updated_at) { [datetime]$_.updated_at } else { [datetime]$_.created_at }
+            return ($fim.ToUniversalTime() -ge $desde)
+          })
+          if ($concluidas.Count -gt 0) {
+            $ultima = $concluidas[0]
+            $fim = if ($ultima.updated_at) { [datetime]$ultima.updated_at } else { [datetime]$ultima.created_at }
+            Write-Output ("despachante saudavel: execucao #{0} concluida em {1} ({2})" -f $ultima.run_number, $fim.ToUniversalTime().ToString('o'), $ultima.conclusion)
+            exit 0
+          }
+
+          $emAndamento = @($runs | Where-Object { $_.status -ne 'completed' })
+          if ($emAndamento.Count -gt 0) {
+            $rodando = $emAndamento[0]
+            Write-Output ("em andamento: execucao #{0} com status {1}; watchdog nao dispara" -f $rodando.run_number, $rodando.status)
+            exit 0
+          }
+
+          Write-Output ("::warning title=DESPACHANTE ATRASADO::delta aprovado em values-pt-rBR e fila i18n-batch zerada, sem PR aberta no oficial e sem execucao concluida nas ultimas 3 horas.")
+          gh workflow run nuvio-upstream.yml --repo $env:GITHUB_REPOSITORY --ref main
+          if ($LASTEXITCODE -ne 0) { throw "dispatch do nuvio-upstream falhou" }
+          Write-Output "dispatch do nuvio-upstream solicitado com sucesso"
