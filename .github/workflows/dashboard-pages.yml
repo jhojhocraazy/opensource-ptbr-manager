@@ -48,6 +48,11 @@ jobs:
         with:
           path: docs
 
+      # O deploy-pages consulta a API imediatamente apos o upload e, por vezes,
+      # ainda nao enxerga o artefato ("Found 0 artifact(s)"). A pausa evita a corrida.
+      - name: Aguardar consolidacao do artefato
+        run: sleep 10
+
       - name: Publicar no GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
