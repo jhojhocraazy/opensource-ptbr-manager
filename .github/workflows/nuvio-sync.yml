@@ -484,7 +484,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          git add -- README.md dashboard.json
+          git add -- README.md dashboard.json docs/index.html
           git diff --cached --quiet
           if ($LASTEXITCODE -eq 0) { Write-Output 'placar sem mudanca real'; exit 0 }
           git config user.name 'github-actions[bot]'

@@ -236,6 +236,180 @@ function Set-BlocoMarcado {
     return $novo
 }
 
+function ConvertTo-HtmlText {
+    param($Valor)
+    if ($null -eq $Valor) { return '' }
+    return [System.Net.WebUtility]::HtmlEncode([string]$Valor)
+}
+
+# Renderiza o site estatico (docs/index.html) a partir do dashboard.json ja gravado.
+# Fonte unica: nunca le outra coisa. Sem dependencia externa, sem CDN, sem JS.
+function New-DashboardHtml {
+    param([Parameter(Mandatory = $true)]$Dados)
+
+    $inv = [System.Globalization.CultureInfo]::InvariantCulture
+    $e = [string]$Dados.estadoGeral
+    $classeGeral = switch ($e) { 'verde' { 'verde' } 'amarelo' { 'amarelo' } 'vermelho' { 'vermelho' } default { 'neutro' } }
+    $textoGeral = switch ($e) { 'verde' { 'verde (ok)' } 'amarelo' { 'amarelo (atenção)' } 'vermelho' { 'vermelho (falha)' } default { $e } }
+
+    $css = @(
+        ':root{color-scheme:light dark;--bg:#f5f7fa;--fg:#14181f;--muted:#5b6472;--card:#ffffff;--line:#dfe3ea;--ok:#1f7a46;--warn:#8a5a00;--bad:#b3261e;--bar:#2f7d5c;}'
+        '@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--fg:#e8edf4;--muted:#9aa6b5;--card:#171c24;--line:#2a323d;--bar:#4caf7d;}}'
+        '*{box-sizing:border-box;}'
+        'body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}'
+        '.wrap{max-width:1080px;margin:0 auto;padding:0 20px;}'
+        '.skip{position:absolute;left:-999px;top:0;background:var(--card);color:var(--fg);padding:10px 14px;border-radius:0 0 8px 0;}'
+        '.skip:focus{left:0;z-index:50;}'
+        'header.topo{border-bottom:1px solid var(--line);background:var(--card);padding:28px 0;}'
+        '.eyebrow{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}'
+        'h1{margin:6px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.15;}'
+        '.sub{margin:0 0 10px;color:var(--muted);font-size:14px;}'
+        '.estado{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);}'
+        '.dot{width:10px;height:10px;border-radius:50%;display:inline-block;}'
+        '.dot.verde{background:var(--ok);}.dot.amarelo{background:var(--warn);}.dot.vermelho{background:var(--bad);}.dot.neutro{background:var(--muted);}'
+        'main{padding:28px 0 48px;}'
+        'section{margin-bottom:36px;}'
+        'h2{font-size:20px;margin:0 0 14px;}'
+        '.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;}'
+        '.card-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;}'
+        '.card-head h3{margin:0;font-size:18px;}'
+        '.lang{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;}'
+        '.pct{margin:0;font-size:28px;font-weight:700;color:var(--bar);}'
+        '.barra{height:12px;background:var(--bg);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:14px 0 10px;}'
+        '.barra>span{display:block;height:100%;background:var(--bar);}'
+        '.chaves{margin:0;color:var(--muted);font-size:14px;}'
+        '.tabela-wrap{overflow-x:auto;}'
+        'table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:14px;}'
+        'caption{text-align:left;color:var(--muted);padding:0 0 8px;font-size:13px;}'
+        'th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;}'
+        'thead th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);}'
+        'tbody tr:last-child td,tbody tr:last-child th{border-bottom:none;}'
+        'code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;}'
+        'dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0;font-size:14px;}'
+        'dt{color:var(--muted);}dd{margin:0;}'
+        'a{color:inherit;}'
+        'footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:13px;}'
+        'footer p{margin:0;}'
+    ) -join "`n"
+
+    $h = [System.Collections.Generic.List[string]]::new()
+    $h.Add('<!DOCTYPE html>')
+    $h.Add('<html lang="pt-BR">')
+    $h.Add('<head>')
+    $h.Add('<meta charset="utf-8">')
+    $h.Add('<meta name="viewport" content="width=device-width, initial-scale=1">')
+    $h.Add('<meta name="color-scheme" content="light dark">')
+    $h.Add('<title>Placar da esteira pt-BR — opensource-ptbr-manager</title>')
+    $h.Add('<meta name="description" content="Placar ao vivo da localização pt-BR: cobertura de chaves, pull requests no upstream e saúde dos workflows.">')
+    $h.Add('<style>')
+    $h.Add($css)
+    $h.Add('</style>')
+    $h.Add('</head>')
+    $h.Add('<body>')
+    $h.Add('<a class="skip" href="#conteudo">Ir para o conteúdo principal</a>')
+    $h.Add('<header class="topo">')
+    $h.Add('  <div class="wrap">')
+    $h.Add('    <p class="eyebrow">opensource-ptbr-manager</p>')
+    $h.Add('    <h1>Placar da esteira pt-BR</h1>')
+    $isoMedido = ''
+    try { $isoMedido = ([datetime]$Dados.medidoEm).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') } catch { $isoMedido = '' }
+    $h.Add(('    <p class="sub">Medição de <time datetime="{0}">{1}</time> · Régua: {2}</p>' -f `
+        (ConvertTo-HtmlText $isoMedido), (ConvertTo-HtmlText (Format-Utc $Dados.medidoEm)), (ConvertTo-HtmlText $Dados.regua)))
+    $h.Add(('    <p class="estado"><span class="dot {0}" aria-hidden="true"></span> <strong>{1}</strong></p>' -f $classeGeral, (ConvertTo-HtmlText $textoGeral)))
+    $h.Add('  </div>')
+    $h.Add('</header>')
+    $h.Add('<main id="conteudo" class="wrap">')
+
+    $h.Add('  <section aria-labelledby="titulo-cobertura">')
+    $h.Add('    <h2 id="titulo-cobertura">Cobertura</h2>')
+    foreach ($p in @($Dados.projetos)) {
+        $cobertura = [double]$p.chaves.cobertura
+        $valor = [Math]::Round([Math]::Max(0.0, [Math]::Min(100.0, $cobertura)), 1)
+        $largura = $valor.ToString('0.#', $inv)
+        $en = Format-Inteiro ([int]$p.chaves.en)
+        $trad = Format-Inteiro ([int]$p.chaves.traduzidas)
+        $lac = Format-Inteiro ([int]$p.chaves.lacunas)
+        $orf = Format-Inteiro ([int]$p.chaves.orfas)
+        $arq = Format-Inteiro ([int]$p.chaves.arquivos)
+        $pct = Format-Percentual $cobertura
+        $nome = ConvertTo-HtmlText $p.nome
+        $h.Add('    <div class="card">')
+        $h.Add(('      <div class="card-head"><h3>{0} <span class="lang">{1}</span></h3><p class="pct">{2}</p></div>' -f $nome, (ConvertTo-HtmlText $p.idioma), $pct))
+        $h.Add(('      <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{0}" aria-label="Cobertura de {1}: {2}"><span style="width:{0}%"></span></div>' -f $largura, $nome, $pct))
+        $h.Add(('      <p class="chaves">{0} de {1} chaves traduzidas · {2} lacunas · {3} órfãs · {4} arquivos</p>' -f $trad, $en, $lac, $orf, $arq))
+        $h.Add('    </div>')
+    }
+    $h.Add('  </section>')
+
+    $h.Add('  <section aria-labelledby="titulo-prs">')
+    $h.Add('    <h2 id="titulo-prs">Pull requests</h2>')
+    $h.Add('    <div class="tabela-wrap">')
+    $h.Add('      <table>')
+    $h.Add('        <caption>PRs no repositório oficial e fila de revisão no fork.</caption>')
+    $h.Add('        <thead><tr><th scope="col">Projeto</th><th scope="col">Abertas (oficial)</th><th scope="col">Mescladas (oficial)</th><th scope="col">Fila i18n-batch (fork)</th></tr></thead>')
+    $h.Add('        <tbody>')
+    foreach ($p in @($Dados.projetos)) {
+        $h.Add(('          <tr><th scope="row">{0}</th><td>{1}</td><td>{2}</td><td>{3}</td></tr>' -f `
+            (ConvertTo-HtmlText $p.nome), (Format-Inteiro ([int]$p.prs.oficialAbertas)), `
+            (Format-Inteiro ([int]$p.prs.oficialMescladas)), (Format-Inteiro ([int]$p.prs.forkAbertas))))
+    }
+    $h.Add('        </tbody>')
+    $h.Add('      </table>')
+    $h.Add('    </div>')
+    $h.Add('  </section>')
+
+    $h.Add('  <section aria-labelledby="titulo-saude">')
+    $h.Add('    <h2 id="titulo-saude">Saúde dos workflows</h2>')
+    $h.Add('    <div class="tabela-wrap">')
+    $h.Add('      <table>')
+    $h.Add('        <caption>Considera apenas execuções concluídas.</caption>')
+    $h.Add('        <thead><tr><th scope="col">Workflow</th><th scope="col">Execução</th><th scope="col">Evento</th><th scope="col">Resultado</th><th scope="col">Duração</th><th scope="col">Sucessos seguidos</th><th scope="col">Última falha</th><th scope="col">Estado</th></tr></thead>')
+    $h.Add('        <tbody>')
+    foreach ($nomeWf in @('sync', 'upstream', 'watchdog')) {
+        $propriedade = $Dados.esteira.PSObject.Properties[$nomeWf]
+        if ($null -eq $propriedade) { continue }
+        $w = $propriedade.Value
+        $estadoW = [string]$w.estado
+        $classeW = switch ($estadoW) { 'verde' { 'verde' } 'amarelo' { 'amarelo' } 'vermelho' { 'vermelho' } default { 'neutro' } }
+        $textoW = switch ($estadoW) { 'verde' { 'verde (ok)' } 'amarelo' { 'amarelo (atenção)' } 'vermelho' { 'vermelho (falha)' } default { $estadoW } }
+        $numero = if ($null -eq $w.ultimoNumero) { '—' } else { '#' + [string]$w.ultimoNumero }
+        $duracao = if ($null -eq $w.duracaoSegundos) { '—' } else { ([string]$w.duracaoSegundos) + 's' }
+        $evento = if ([string]::IsNullOrWhiteSpace([string]$w.ultimoEvento)) { '—' } else { [string]$w.ultimoEvento }
+        $h.Add(('          <tr><th scope="row">{0}</th><td>{1}</td><td><code>{2}</code></td><td>{3}</td><td>{4}</td><td>{5}</td><td>{6}</td><td><span class="dot {7}" aria-hidden="true"></span> {8}</td></tr>' -f `
+            (ConvertTo-HtmlText $w.nome), $numero, (ConvertTo-HtmlText $evento), (ConvertTo-HtmlText (Format-Status ([string]$w.ultimoStatus))), `
+            $duracao, [string]$w.sucessosConsecutivos, (ConvertTo-HtmlText (Format-Utc $w.ultimaFalhaEm)), $classeW, (ConvertTo-HtmlText $textoW)))
+    }
+    $h.Add('        </tbody>')
+    $h.Add('      </table>')
+    $h.Add('    </div>')
+    $h.Add('  </section>')
+
+    $h.Add('  <section aria-labelledby="titulo-detalhes">')
+    $h.Add('    <h2 id="titulo-detalhes">Detalhes da medição</h2>')
+    $h.Add('    <div class="card">')
+    $h.Add('      <dl>')
+    $h.Add(('        <dt>Repositório</dt><dd><a href="https://github.com/{0}">{0}</a></dd>' -f (ConvertTo-HtmlText $Dados.manager)))
+    $h.Add(('        <dt>Medido em</dt><dd>{0}</dd>' -f (ConvertTo-HtmlText (Format-Utc $Dados.medidoEm))))
+    $h.Add(('        <dt>Fonte</dt><dd><code>{0}</code></dd>' -f (ConvertTo-HtmlText $Dados.fonte)))
+    $h.Add(('        <dt>Regra</dt><dd>{0}</dd>' -f (ConvertTo-HtmlText $Dados.regua)))
+    $hashCurto = if ([string]::IsNullOrWhiteSpace([string]$Dados.conteudoHash)) { '—' } else { ([string]$Dados.conteudoHash).Substring(0, [Math]::Min(12, ([string]$Dados.conteudoHash).Length)) + '…' }
+    $h.Add(('        <dt>Conteúdo</dt><dd><code>{0}</code></dd>' -f (ConvertTo-HtmlText $hashCurto)))
+    if ($Dados.degradado -eq $true) {
+        $h.Add(('        <dt>Aviso</dt><dd>Estado degradado: {0}</dd>' -f (ConvertTo-HtmlText (@($Dados.notas) -join ' | '))))
+    }
+    $h.Add('      </dl>')
+    $h.Add('    </div>')
+    $h.Add('  </section>')
+
+    $h.Add('</main>')
+    $h.Add('<footer class="wrap">')
+    $h.Add(('  <p>Gerado por <code>.github/scripts/dashboard.ps1</code> a partir de <code>dashboard.json</code>. <a href="https://github.com/{0}">github.com/{0}</a></p>' -f (ConvertTo-HtmlText $Dados.manager)))
+    $h.Add('</footer>')
+    $h.Add('</body>')
+    $h.Add('</html>')
+    return ($h -join "`n") + "`n"
+}
+
 # ---------------------------------------------------------------------------
 # Coleta
 # ---------------------------------------------------------------------------
@@ -422,10 +596,10 @@ $rotulo = switch ($estadoGeral) {
     'amarelo' { 'amarelo (atenção)' }
     default { 'vermelho (falha)' }
 }
-if ($prForkAbertas -eq $null) { $prForkAbertas = 0 }
-if ($prForkMescladas -eq $null) { $prForkMescladas = 0 }
-if ($prOficialAbertas -eq $null) { $prOficialAbertas = 0 }
-if ($prOficialMescladas -eq $null) { $prOficialMescladas = 0 }
+if ($null -eq $prForkAbertas) { $prForkAbertas = 0 }
+if ($null -eq $prForkMescladas) { $prForkMescladas = 0 }
+if ($null -eq $prOficialAbertas) { $prOficialAbertas = 0 }
+if ($null -eq $prOficialMescladas) { $prOficialMescladas = 0 }
 
 $linhasPlacar = @(
     '| Projeto | Idioma | Chaves | Cobertura | Lacunas | Órfãs | PRs abertas (oficial) | PRs mescladas (oficial) | Última sync | Saúde |'
@@ -495,7 +669,34 @@ else {
     Write-Host 'README.md sem mudanca de render'
 }
 
-$mudou = ($mudouJson -or $mudouReadme)
+$caminhoDocs = Join-Path $ManagerRoot 'docs\index.html'
+$mudouHtml = $false
+try {
+    # Le de volta o dashboard.json para garantir que a pagina reflita exatamente
+    # o arquivo publicado (fonte unica), sem recarimbar horario quando nada mudou.
+    $fonte = [System.IO.File]::ReadAllText($caminhoJson, $script:Utf8NoBom) | ConvertFrom-Json
+    $html = New-DashboardHtml -Dados $fonte
+    $htmlAtual = ''
+    if (Test-Path -LiteralPath $caminhoDocs) { $htmlAtual = [System.IO.File]::ReadAllText($caminhoDocs, $script:Utf8NoBom) }
+    $htmlAtualBase = $htmlAtual -replace "`r`n", "`n"
+    if ($html -ne $htmlAtualBase) {
+        $eolHtml = if ($htmlAtual.Contains("`r`n")) { "`r`n" } else { "`n" }
+        $paraGravar = if ($eolHtml -eq "`r`n") { $html -replace "`n", "`r`n" } else { $html }
+        Write-Utf8File -Path $caminhoDocs -Content $paraGravar
+        $mudouHtml = $true
+        Write-Host 'docs/index.html atualizado'
+    }
+    else {
+        Write-Host 'docs/index.html sem mudanca'
+    }
+}
+catch {
+    $script:Degradado = $true
+    Add-Nota ("html: {0}" -f $_.Exception.Message)
+    Write-Host "::warning title=HTML::docs/index.html nao gerado: $($_.Exception.Message)"
+}
+
+$mudou = ($mudouJson -or $mudouReadme -or $mudouHtml)
 Write-Host ("== dashboard: estado={0} degradado={1} mudou={2}" -f $estadoGeral, $script:Degradado, $mudou)
 
 if ($env:GITHUB_OUTPUT) {

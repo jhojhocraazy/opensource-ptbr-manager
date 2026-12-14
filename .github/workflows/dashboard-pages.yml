@@ -1,0 +1,53 @@
+name: Dashboard Pages
+
+# Publica o site estatico gerado por .github/scripts/dashboard.ps1 a partir de
+# dashboard.json. O gatilho principal e o workflow_run: o job dashboard commita
+# com o GITHUB_TOKEN, e push feito com GITHUB_TOKEN nao dispara workflow.
+# O workflow_run dispara pela conclusao do Nuvio Sync e o checkout busca a main
+# atual (que ja contem o commit do placar).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'dashboard.json'
+      - 'docs/**'
+      - '.github/scripts/dashboard.ps1'
+      - '.github/workflows/dashboard-pages.yml'
+  workflow_run:
+    workflows: ["Nuvio Sync"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+
+      - name: Empacotar site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+
+      - name: Publicar no GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

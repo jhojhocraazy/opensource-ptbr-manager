@@ -1,0 +1,66 @@
+name: PowerShell Lint
+
+# Linter estatico dos scripts .ps1 (PSScriptAnalyzer) sempre que um deles muda.
+# Bloqueia apenas severidade Error; warnings sao publicados no log do job.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '**/*.ps1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: powershell-lint
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Baixar PSScriptAnalyzer para pasta temporaria
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dest = Join-Path $env:RUNNER_TEMP 'psmod'
+          New-Item -ItemType Directory -Force -Path $dest | Out-Null
+          Save-Module -Name PSScriptAnalyzer -Path $dest -Force -Repository PSGallery
+          $psd1 = Get-ChildItem $dest -Recurse -Filter 'PSScriptAnalyzer.psd1' | Select-Object -First 1
+          if (-not $psd1) { throw "PSScriptAnalyzer nao foi baixado" }
+          Write-Output "modulo em $($psd1.FullName)"
+
+      - name: Analisar scripts PowerShell
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dest = Join-Path $env:RUNNER_TEMP 'psmod'
+          $psd1 = Get-ChildItem $dest -Recurse -Filter 'PSScriptAnalyzer.psd1' | Select-Object -First 1
+          Import-Module $psd1.FullName -Force
+
+          # PSUseBOMForUnicodeEncodedFile conflita com a regra do projeto (UTF-8 sem BOM).
+          # PSAvoidUsingWriteHost e deliberado: os scripts logam no console do runner.
+          $excluidas = @('PSUseBOMForUnicodeEncodedFile', 'PSAvoidUsingWriteHost')
+          $arquivos = @(Get-ChildItem -Path . -Filter '*.ps1' -Recurse -File | Where-Object { $_.FullName -notmatch '[\\/]ws[\\/]' })
+          if ($arquivos.Count -eq 0) { Write-Output 'nenhum script .ps1 encontrado'; exit 0 }
+
+          $erros = 0
+          $avisos = 0
+          foreach ($a in $arquivos) {
+            $res = @(Invoke-ScriptAnalyzer -Path $a.FullName -Severity Error,Warning -ExcludeRule $excluidas)
+            $e = @($res | Where-Object { $_.Severity -eq 'Error' })
+            $w = @($res | Where-Object { $_.Severity -ne 'Error' })
+            $erros += $e.Count
+            $avisos += $w.Count
+            Write-Output ("{0}: {1} erro(s), {2} aviso(s)" -f $a.Name, $e.Count, $w.Count)
+            foreach ($x in $res) {
+              Write-Output ("   [{0}] L{1} {2}: {3}" -f $x.Severity, $x.Line, $x.RuleName, $x.Message)
+            }
+          }
+          Write-Output ("TOTAL erros={0} avisos={1}" -f $erros, $avisos)
+          if ($erros -gt 0) { throw "PSScriptAnalyzer encontrou $erros erro(s)" }

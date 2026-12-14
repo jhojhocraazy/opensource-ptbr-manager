@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Placar da esteira pt-BR — opensource-ptbr-manager</title>
+<meta name="description" content="Placar ao vivo da localização pt-BR: cobertura de chaves, pull requests no upstream e saúde dos workflows.">
+<style>
+:root{color-scheme:light dark;--bg:#f5f7fa;--fg:#14181f;--muted:#5b6472;--card:#ffffff;--line:#dfe3ea;--ok:#1f7a46;--warn:#8a5a00;--bad:#b3261e;--bar:#2f7d5c;}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1318;--fg:#e8edf4;--muted:#9aa6b5;--card:#171c24;--line:#2a323d;--bar:#4caf7d;}}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px;}
+.skip{position:absolute;left:-999px;top:0;background:var(--card);color:var(--fg);padding:10px 14px;border-radius:0 0 8px 0;}
+.skip:focus{left:0;z-index:50;}
+header.topo{border-bottom:1px solid var(--line);background:var(--card);padding:28px 0;}
+.eyebrow{margin:0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);}
+h1{margin:6px 0 8px;font-size:clamp(26px,4vw,38px);line-height:1.15;}
+.sub{margin:0 0 10px;color:var(--muted);font-size:14px;}
+.estado{display:inline-flex;align-items:center;gap:8px;margin:0;padding:6px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+.dot.verde{background:var(--ok);}.dot.amarelo{background:var(--warn);}.dot.vermelho{background:var(--bad);}.dot.neutro{background:var(--muted);}
+main{padding:28px 0 48px;}
+section{margin-bottom:36px;}
+h2{font-size:20px;margin:0 0 14px;}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px;}
+.card-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:baseline;}
+.card-head h3{margin:0;font-size:18px;}
+.lang{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;}
+.pct{margin:0;font-size:28px;font-weight:700;color:var(--bar);}
+.barra{height:12px;background:var(--bg);border:1px solid var(--line);border-radius:999px;overflow:hidden;margin:14px 0 10px;}
+.barra>span{display:block;height:100%;background:var(--bar);}
+.chaves{margin:0;color:var(--muted);font-size:14px;}
+.tabela-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:14px;}
+caption{text-align:left;color:var(--muted);padding:0 0 8px;font-size:13px;}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;}
+thead th{font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted);}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:none;}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:13px;}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin:0;font-size:14px;}
+dt{color:var(--muted);}dd{margin:0;}
+a{color:inherit;}
+footer{border-top:1px solid var(--line);padding:18px 0;color:var(--muted);font-size:13px;}
+footer p{margin:0;}
+</style>
+</head>
+<body>
+<a class="skip" href="#conteudo">Ir para o conteúdo principal</a>
+<header class="topo">
+  <div class="wrap">
+    <p class="eyebrow">opensource-ptbr-manager</p>
+    <h1>Placar da esteira pt-BR</h1>
+    <p class="sub">Medição de <time datetime="2026-12-14T16:52:00Z">2026-12-14 16:52 UTC</time> · Régua: chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)</p>
+    <p class="estado"><span class="dot verde" aria-hidden="true"></span> <strong>verde (ok)</strong></p>
+  </div>
+</header>
+<main id="conteudo" class="wrap">
+  <section aria-labelledby="titulo-cobertura">
+    <h2 id="titulo-cobertura">Cobertura</h2>
+    <div class="card">
+      <div class="card-head"><h3>NuvioMobile <span class="lang">pt-BR</span></h3><p class="pct">100,0%</p></div>
+      <div class="barra" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-label="Cobertura de NuvioMobile: 100,0%"><span style="width:100%"></span></div>
+      <p class="chaves">3.318 de 3.318 chaves traduzidas · 0 lacunas · 0 órfãs · 10 arquivos</p>
+    </div>
+  </section>
+  <section aria-labelledby="titulo-prs">
+    <h2 id="titulo-prs">Pull requests</h2>
+    <div class="tabela-wrap">
+      <table>
+        <caption>PRs no repositório oficial e fila de revisão no fork.</caption>
+        <thead><tr><th scope="col">Projeto</th><th scope="col">Abertas (oficial)</th><th scope="col">Mescladas (oficial)</th><th scope="col">Fila i18n-batch (fork)</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">NuvioMobile</th><td>0</td><td>12</td><td>0</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section aria-labelledby="titulo-saude">
+    <h2 id="titulo-saude">Saúde dos workflows</h2>
+    <div class="tabela-wrap">
+      <table>
+        <caption>Considera apenas execuções concluídas.</caption>
+        <thead><tr><th scope="col">Workflow</th><th scope="col">Execução</th><th scope="col">Evento</th><th scope="col">Resultado</th><th scope="col">Duração</th><th scope="col">Sucessos seguidos</th><th scope="col">Última falha</th><th scope="col">Estado</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">sync</th><td>#21</td><td><code>schedule</code></td><td>sucesso</td><td>72s</td><td>6</td><td>2026-12-12 18:01 UTC</td><td><span class="dot verde" aria-hidden="true"></span> verde (ok)</td></tr>
+          <tr><th scope="row">upstream</th><td>#22</td><td><code>schedule</code></td><td>sucesso</td><td>23s</td><td>10</td><td>2026-12-10 22:37 UTC</td><td><span class="dot verde" aria-hidden="true"></span> verde (ok)</td></tr>
+          <tr><th scope="row">watchdog</th><td>#5</td><td><code>schedule</code></td><td>sucesso</td><td>14s</td><td>3</td><td>2026-12-12 04:03 UTC</td><td><span class="dot verde" aria-hidden="true"></span> verde (ok)</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+  <section aria-labelledby="titulo-detalhes">
+    <h2 id="titulo-detalhes">Detalhes da medição</h2>
+    <div class="card">
+      <dl>
+        <dt>Repositório</dt><dd><a href="https://github.com/jhojhocraazy/opensource-ptbr-manager">jhojhocraazy/opensource-ptbr-manager</a></dd>
+        <dt>Medido em</dt><dd>2026-12-14 16:52 UTC</dd>
+        <dt>Fonte</dt><dd><code>sync-check.ps1 -ReadOnly -Json + gh api</code></dd>
+        <dt>Regra</dt><dd>chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)</dd>
+        <dt>Conteúdo</dt><dd><code>e5f9210b3268…</code></dd>
+      </dl>
+    </div>
+  </section>
+</main>
+<footer class="wrap">
+  <p>Gerado por <code>.github/scripts/dashboard.ps1</code> a partir de <code>dashboard.json</code>. <a href="https://github.com/jhojhocraazy/opensource-ptbr-manager">github.com/jhojhocraazy/opensource-ptbr-manager</a></p>
+</footer>
+</body>
+</html>

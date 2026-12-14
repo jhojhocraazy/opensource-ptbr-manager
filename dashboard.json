@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-14T05:56:07Z",
-  "conteudoHash": "b20c71f2b28634aec8a924412b75b4f5eefd2132e04207ccfee0e165d644c06d",
+  "medidoEm": "2026-12-14T16:52:00Z",
+  "conteudoHash": "e5f9210b32680208fd4a26c1875c2df03880c31f5400d9bb36b1f215419dcb90",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -15,50 +15,50 @@
       "fork": "jhojhocraazy/NuvioMobile",
       "upstream": "NuvioMedia/NuvioMobile",
       "branch": "cmp-rewrite",
-      "forkCommit": "83372042e0dd5ede63c69b139e6914cfa5892cb1",
+      "forkCommit": "1cbeaedd57dede28f207f5caf8ace6e6040a67ed",
       "upstreamCommit": "6ae08514ce0bbc2cef23fd3263691d74188f4b57",
       "chaves": {
         "en": 3318,
-        "traduzidas": 3311,
-        "cobertura": 99.8,
-        "lacunas": 7,
+        "traduzidas": 3318,
+        "cobertura": 100.0,
+        "lacunas": 0,
         "orfas": 0,
         "arquivos": 10
       },
       "prs": {
-        "forkAbertas": 1,
-        "forkMescladas": 11,
+        "forkAbertas": 0,
+        "forkMescladas": 12,
         "oficialAbertas": 0,
         "oficialMescladas": 12
       },
-      "ultimaSincronizacao": "2026-12-13T18:20:45Z"
+      "ultimaSincronizacao": "2026-12-14T05:55:02Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
       "execucoes": 21,
-      "emAndamento": true,
-      "ultimoNumero": 20,
+      "emAndamento": false,
+      "ultimoNumero": 21,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-13T18:20:45Z",
+      "ultimaEm": "2026-12-14T05:55:02Z",
       "duracaoSegundos": 72,
-      "sucessosConsecutivos": 5,
+      "sucessosConsecutivos": 6,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-12T18:01:11Z",
       "estado": "verde"
     },
     "upstream": {
       "nome": "upstream",
-      "execucoes": 20,
+      "execucoes": 22,
       "emAndamento": false,
-      "ultimoNumero": 20,
+      "ultimoNumero": 22,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-13T18:58:57Z",
-      "duracaoSegundos": 20,
-      "sucessosConsecutivos": 8,
+      "ultimaEm": "2026-12-14T06:29:55Z",
+      "duracaoSegundos": 23,
+      "sucessosConsecutivos": 10,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-10T22:37:59Z",
       "estado": "verde"
