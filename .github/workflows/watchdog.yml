@@ -93,6 +93,7 @@ jobs:
       UPSTREAM: NuvioMedia/NuvioMobile
       FORK: jhojhocraazy/NuvioMobile
       BRANCH: cmp-rewrite
+      CONTRIB_BRANCH: contrib/pt-br-sync
     steps:
       - name: Verificar o despachante do upstream
         shell: pwsh
@@ -119,7 +120,8 @@ jobs:
             exit 0
           }
 
-          $prRaw = gh api "repos/$env:UPSTREAM/pulls?state=open&head=$head&per_page=1"
+          $prHead = "$($env:FORK.Split('/')[0]):$env:CONTRIB_BRANCH"
+          $prRaw = gh api "repos/$env:UPSTREAM/pulls?state=open&head=$prHead&per_page=1"
           if ($LASTEXITCODE -ne 0) { throw "consulta de PR aberta no oficial falhou" }
           $prs = @($prRaw | ConvertFrom-Json)
           if ($prs.Count -gt 0) {
