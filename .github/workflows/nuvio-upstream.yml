@@ -2,10 +2,9 @@ name: Nuvio Upstream
 
 on:
   schedule:
-    # Rede de seguranca. O gatilho principal e o workflow_run do Nuvio Sync.
-    # Minutos primos evitam o topo da hora, onde o schedule mais atrasa.
-    - cron: "11 4 * * *"
-    - cron: "17 16 * * *"
+    # Rede de seguranca propria: de hora em hora, em minuto primo, o despachante
+    # verifica fila zerada e delta aprovado sem depender de um run previo do sync.
+    - cron: "13 * * * *"
   workflow_run:
     workflows: ["Nuvio Sync"]
     types: [completed]
@@ -52,8 +51,28 @@ jobs:
             Write-Output "Fila zerada: seguindo com o envio consolidado"
           }
 
-      - name: Build consolidated branch
+      - name: Check approved delta
+        id: delta
         if: steps.fila.outputs.count == '0'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $head = "$($env:FORK.Split('/')[0]):$env:BRANCH"
+          $raw = gh api "repos/$env:UPSTREAM/compare/$($env:BRANCH)...$head"
+          if ($LASTEXITCODE -ne 0) {
+            Write-Output "comparacao indisponivel; seguindo para o clone"
+            "delta=desconhecido" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+          $c = $raw | ConvertFrom-Json
+          $files = @($c.files | Where-Object { $_.filename -like 'composeApp/src/commonMain/composeResources/values-pt-rBR/*' })
+          Write-Output "arquivos_com_diferenca=$($files.Count)"
+          "delta=$($files.Count)" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          if ($files.Count -eq 0) { Write-Output "nada a enviar: fork e oficial identicos em values-pt-rBR" }
+
+      - name: Build consolidated branch
+        id: build
+        if: steps.fila.outputs.count == '0' && steps.delta.outputs.delta != '0'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -85,13 +104,20 @@ jobs:
           Write-Output "XML validado: $($arquivos.Count) arquivos"
 
           git -C $repo add -- $env:TARGET_DIR
+          git -C $repo diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) {
+            Write-Output "nada a enviar: catalogo do fork identico ao do oficial"
+            "nada=1" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+            exit 0
+          }
+          "nada=0" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
           git -C $repo commit -m "i18n(pt-BR): enviar catalogo consolidado do lote aprovado"
           if ($LASTEXITCODE -ne 0) { throw "commit falhou" }
           git -C $repo push --force origin "HEAD:refs/heads/$env:CONTRIB_BRANCH"
           if ($LASTEXITCODE -ne 0) { throw "push para o fork falhou" }
 
       - name: Open or update consolidated pull request
-        if: steps.fila.outputs.count == '0'
+        if: steps.fila.outputs.count == '0' && steps.delta.outputs.delta != '0' && steps.build.outputs.nada != '1'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
