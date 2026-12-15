@@ -75,10 +75,13 @@ function Get-Icone {
     return [char]::ConvertFromUtf32($Code)
 }
 
-function Format-Utc {
+function Format-HoraBr {
     param($Date)
     if ($null -eq $Date) { return 'nunca' }
-    return ([datetime]$Date).ToUniversalTime().ToString('yyyy-MM-dd HH:mm') + ' UTC'
+    # Exibicao em GMT-3 (Brasilia/Tocantins). O Brasil nao observa horario de verao desde
+    # 2019, entao o deslocamento fixo de -3h e exato. O dado tecnico (dashboard.json e o
+    # atributo datetime do HTML) permanece em UTC/ISO 8601.
+    return ([datetime]$Date).ToUniversalTime().AddHours(-3).ToString('yyyy-MM-dd HH:mm') + ' GMT-3'
 }
 
 function Format-Inteiro {
@@ -314,7 +317,7 @@ function New-DashboardHtml {
     $isoMedido = ''
     try { $isoMedido = ([datetime]$Dados.medidoEm).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') } catch { $isoMedido = '' }
     $h.Add(('    <p class="sub">Medição de <time datetime="{0}">{1}</time> · Régua: {2}</p>' -f `
-        (ConvertTo-HtmlText $isoMedido), (ConvertTo-HtmlText (Format-Utc $Dados.medidoEm)), (ConvertTo-HtmlText $Dados.regua)))
+        (ConvertTo-HtmlText $isoMedido), (ConvertTo-HtmlText (Format-HoraBr $Dados.medidoEm)), (ConvertTo-HtmlText $Dados.regua)))
     $h.Add(('    <p class="estado"><span class="dot {0}" aria-hidden="true"></span> <strong>{1}</strong></p>' -f $classeGeral, (ConvertTo-HtmlText $textoGeral)))
     $h.Add('  </div>')
     $h.Add('</header>')
@@ -377,7 +380,7 @@ function New-DashboardHtml {
         $evento = if ([string]::IsNullOrWhiteSpace([string]$w.ultimoEvento)) { '—' } else { [string]$w.ultimoEvento }
         $h.Add(('          <tr><th scope="row">{0}</th><td>{1}</td><td><code>{2}</code></td><td>{3}</td><td>{4}</td><td>{5}</td><td>{6}</td><td><span class="dot {7}" aria-hidden="true"></span> {8}</td></tr>' -f `
             (ConvertTo-HtmlText $w.nome), $numero, (ConvertTo-HtmlText $evento), (ConvertTo-HtmlText (Format-Status ([string]$w.ultimoStatus))), `
-            $duracao, [string]$w.sucessosConsecutivos, (ConvertTo-HtmlText (Format-Utc $w.ultimaFalhaEm)), $classeW, (ConvertTo-HtmlText $textoW)))
+            $duracao, [string]$w.sucessosConsecutivos, (ConvertTo-HtmlText (Format-HoraBr $w.ultimaFalhaEm)), $classeW, (ConvertTo-HtmlText $textoW)))
     }
     $h.Add('        </tbody>')
     $h.Add('      </table>')
@@ -389,7 +392,7 @@ function New-DashboardHtml {
     $h.Add('    <div class="card">')
     $h.Add('      <dl>')
     $h.Add(('        <dt>Repositório</dt><dd><a href="https://github.com/{0}">{0}</a></dd>' -f (ConvertTo-HtmlText $Dados.manager)))
-    $h.Add(('        <dt>Medido em</dt><dd>{0}</dd>' -f (ConvertTo-HtmlText (Format-Utc $Dados.medidoEm))))
+    $h.Add(('        <dt>Medido em</dt><dd>{0}</dd>' -f (ConvertTo-HtmlText (Format-HoraBr $Dados.medidoEm))))
     $h.Add(('        <dt>Fonte</dt><dd><code>{0}</code></dd>' -f (ConvertTo-HtmlText $Dados.fonte)))
     $h.Add(('        <dt>Regra</dt><dd>{0}</dd>' -f (ConvertTo-HtmlText $Dados.regua)))
     $hashCurto = if ([string]::IsNullOrWhiteSpace([string]$Dados.conteudoHash)) { '—' } else { ([string]$Dados.conteudoHash).Substring(0, [Math]::Min(12, ([string]$Dados.conteudoHash).Length)) + '…' }
@@ -608,7 +611,7 @@ $linhasPlacar = @(
         $ProjectName, $Locale, (Format-Inteiro $traduzidas), (Format-Inteiro $enTotal), `
         (Format-Percentual $cobertura), (Format-Inteiro $lacunas), (Format-Inteiro $orfas), `
         (Format-Inteiro $prOficialAbertas), (Format-Inteiro $prOficialMescladas), `
-        (Format-Utc $perfilSync.ultimaEm), $icone, $rotulo)
+        (Format-HoraBr $perfilSync.ultimaEm), $icone, $rotulo)
 )
 
 function Format-LinhaEsteira {
@@ -618,7 +621,7 @@ function Format-LinhaEsteira {
     }
     $duracao = if ($null -ne $Perfil.duracaoSegundos) { ('{0}s' -f $Perfil.duracaoSegundos) } else { 'duração n/d' }
     return ('- `{0}`: execução #{1} via `{2}` — **{3}** — {4} — {5}' -f `
-            $Perfil.nome, $Perfil.ultimoNumero, $Perfil.ultimoEvento, (Format-Status $Perfil.ultimoStatus), $duracao, (Format-Utc $Perfil.ultimaEm))
+            $Perfil.nome, $Perfil.ultimoNumero, $Perfil.ultimoEvento, (Format-Status $Perfil.ultimoStatus), $duracao, (Format-HoraBr $Perfil.ultimaEm))
 }
 
 $linhasEsteira = @(
@@ -626,7 +629,7 @@ $linhasEsteira = @(
     (Format-LinhaEsteira $perfilUpstream)
     (Format-LinhaEsteira $perfilWatchdog)
     ('- Sucessos consecutivos do `sync`: **{0}**' -f $perfilSync.sucessosConsecutivos)
-    ('- Última falha registrada: {0}' -f (Format-Utc $perfilSync.ultimaFalhaEm))
+    ('- Última falha registrada: {0}' -f (Format-HoraBr $perfilSync.ultimaFalhaEm))
     ('- Fila `i18n-batch` aberta no fork: **{0}** PR(s)' -f $prForkAbertas)
 )
 $emAndamento = @(@($perfilSync, $perfilUpstream, $perfilWatchdog) | Where-Object { $_.emAndamento } | ForEach-Object { $_.nome })
