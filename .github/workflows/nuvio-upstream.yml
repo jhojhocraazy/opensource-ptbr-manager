@@ -216,17 +216,17 @@ jobs:
               $baseMap = Get-TextMap $tmpBase
             }
             foreach ($k in $novoMap.Keys) {
-              $antigo = if ($baseMap.ContainsKey($k)) { [string]$baseMap[$k] } else { $null }
+              $antigo = if ($baseMap.Contains($k)) { [string]$baseMap[$k] } else { $null }
               if ($null -eq $antigo -or $antigo -ne [string]$novoMap[$k]) {
                 if ($totalLinhas -lt 200) {
-                  $enVal = if ($enMap.ContainsKey($k)) { [string]$enMap[$k] } else { '' }
+                  $enVal = if ($enMap.Contains($k)) { [string]$enMap[$k] } else { '' }
                   $linhasTabela.Add(("| {0} | {1} | {2} |" -f $k, (Cell $enVal), (Cell ([string]$novoMap[$k]))))
                 }
                 $totalLinhas++
               }
             }
             foreach ($k in $baseMap.Keys) {
-              if (-not $novoMap.ContainsKey($k)) { $orfasRemovidas.Add($k) }
+              if (-not $novoMap.Contains($k)) { $orfasRemovidas.Add($k) }
             }
           }
 
