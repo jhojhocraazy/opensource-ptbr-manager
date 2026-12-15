@@ -64,6 +64,7 @@ isso nenhum cron roda no minuto `:00`.
 - Sucessos consecutivos do `sync`: **8**
 - Última falha registrada: 2026-12-12 15:01 GMT-3
 - Fila `i18n-batch` aberta no fork: **0** PR(s)
+- Execução em andamento durante a medição: `sync`
 <!-- ESTEIRA:FIM -->
 
 ## Segurança

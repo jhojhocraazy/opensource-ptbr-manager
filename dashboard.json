@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-15T14:30:55Z",
-  "conteudoHash": "ff3b2d01a5308c117826ab0f8aec59adc48c236ab89006049bc1522103eaa297",
+  "medidoEm": "2026-12-15T14:32:42Z",
+  "conteudoHash": "80650bc28194325e1e0a5d605f4f9632f4e5b91f80998c680714e677d1c98e2e",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -37,8 +37,8 @@
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 23,
-      "emAndamento": false,
+      "execucoes": 24,
+      "emAndamento": true,
       "ultimoNumero": 23,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
