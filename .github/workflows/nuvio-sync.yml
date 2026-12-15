@@ -338,9 +338,47 @@ jobs:
             git -C $repo push $lease origin "HEAD:refs/heads/$branch"
             if ($LASTEXITCODE -ne 0) { throw "push de $branch falhou" }
 
+            $cellT = {
+              param([string]$s)
+              if ($null -eq $s) { return '' }
+              $t = [string]$s
+              $t = $t.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;')
+              $t = $t.Replace("`r`n", '<br>').Replace("`n", '<br>')
+              return $t.Replace('|', '\|')
+            }
+            $linhasTabela = New-Object System.Collections.Generic.List[string]
+            $linhasTabela.Add('| Chave | en-US | pt-BR |')
+            $linhasTabela.Add('| --- | --- | --- |')
+            foreach ($k in ($updates.Keys | Sort-Object)) {
+              $u = $updates[$k]
+              if ($u.kind -eq 'plurals') {
+                foreach ($q in $u.en.items.Keys) {
+                  $ptq = ''
+                  if ($null -ne $u.novo) { $ptq = [string]$u.novo[$q] }
+                  $linhasTabela.Add(("| {0} ({1}) | {2} | {3} |" -f $k, $q, (& $cellT $u.en.items[$q]), (& $cellT $ptq)))
+                }
+              }
+              else {
+                $ptT = if ($null -ne $u.novo) { [string]$u.novo } else { '' }
+                $linhasTabela.Add(("| {0} | {1} | {2} |" -f $k, (& $cellT $u.en.text), (& $cellT $ptT)))
+              }
+            }
+            $bloco = New-Object System.Collections.Generic.List[string]
+            $bloco.Add('<details>')
+            $bloco.Add("<summary>Chaves adicionadas ou modificadas nesta entrega ($($updates.Count))</summary>")
+            $bloco.Add('')
+            foreach ($l in $linhasTabela) { $bloco.Add($l) }
+            if ($orphans.Count -gt 0) {
+              $bloco.Add('')
+              $bloco.Add('Chaves orfas removidas (ausentes no EN): ' + (@($orphans) -join ', '))
+            }
+            $bloco.Add('')
+            $bloco.Add('</details>')
+            $tabelaMarkdown = $bloco -join "`n"
             $corpo = @(
               '## Summary', '',
               ("Aplica as {0} chaves novas, modificadas ou lacunas de ``values-pt-rBR/{1}``: traduz, remove as chaves orfas que nao existem mais no EN e cobre as lacunas. Aplicado automaticamente pelo opensource-ptbr-manager." -f $updates.Count, $file), '',
+              $tabelaMarkdown, '',
               '## PR type', '',
               '- [ ] Reproducible bug fix',
               '- [ ] UI glitch/bug fix',

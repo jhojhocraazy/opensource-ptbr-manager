@@ -169,6 +169,80 @@ jobs:
             $porArquivo.Add(("- ``{0}``: {1}/{2} keys, {3} orphans, {4} pending" -f $f.Name, $ptKeys.Count, $enKeys.Count, $orfa, $pend))
           }
 
+          function Get-TextMap([string]$path) {
+            $doc = [xml](Get-Content -Raw $path)
+            $m = [ordered]@{}
+            foreach ($n in $doc.DocumentElement.ChildNodes) {
+              if ($n.NodeType -ne [System.Xml.XmlNodeType]::Element) { continue }
+              $nome = $n.GetAttribute('name')
+              if ([string]::IsNullOrWhiteSpace($nome)) { continue }
+              if ($n.GetAttribute('translatable') -eq 'false') { continue }
+              if ($n.LocalName -eq 'string') { $m[$nome] = $n.InnerText }
+              elseif ($n.LocalName -eq 'plurals') {
+                $partes = @()
+                foreach ($it in $n.ChildNodes) {
+                  if ($it.NodeType -eq [System.Xml.XmlNodeType]::Element) {
+                    $q = $it.GetAttribute('quantity')
+                    if ($q) { $partes += ($q + ': ' + $it.InnerText) }
+                  }
+                }
+                $m[$nome] = ($partes -join '; ')
+              }
+            }
+            return $m
+          }
+          function Cell([string]$s) {
+            if ($null -eq $s) { return '' }
+            $t = [string]$s
+            $t = $t.Replace('&', '&amp;').Replace('<', '&lt;').Replace('>', '&gt;')
+            $t = $t.Replace("`r`n", '<br>').Replace("`n", '<br>')
+            return $t.Replace('|', '\|')
+          }
+
+          $linhasTabela = New-Object System.Collections.Generic.List[string]
+          $linhasTabela.Add('| Key | en-US | pt-BR |')
+          $linhasTabela.Add('| --- | --- | --- |')
+          $orfasRemovidas = New-Object System.Collections.Generic.List[string]
+          $totalLinhas = 0
+          foreach ($f in (Get-ChildItem $ptDir -Filter '*.xml' | Sort-Object Name)) {
+            $enMap = Get-TextMap (Join-Path $enDir $f.Name)
+            $novoMap = Get-TextMap $f.FullName
+            $baseMap = @{}
+            $spec = "${base}:$($env:TARGET_DIR)/$($f.Name)"
+            $baseTxt = git -C $repo show $spec
+            if ($LASTEXITCODE -eq 0 -and $baseTxt) {
+              $tmpBase = Join-Path $env:RUNNER_TEMP ("base-" + $f.Name)
+              [System.IO.File]::WriteAllText($tmpBase, (($baseTxt -join "`n") + "`n"), [System.Text.UTF8Encoding]::new($false))
+              $baseMap = Get-TextMap $tmpBase
+            }
+            foreach ($k in $novoMap.Keys) {
+              $antigo = if ($baseMap.ContainsKey($k)) { [string]$baseMap[$k] } else { $null }
+              if ($null -eq $antigo -or $antigo -ne [string]$novoMap[$k]) {
+                if ($totalLinhas -lt 200) {
+                  $enVal = if ($enMap.ContainsKey($k)) { [string]$enMap[$k] } else { '' }
+                  $linhasTabela.Add(("| {0} | {1} | {2} |" -f $k, (Cell $enVal), (Cell ([string]$novoMap[$k]))))
+                }
+                $totalLinhas++
+              }
+            }
+            foreach ($k in $baseMap.Keys) {
+              if (-not $novoMap.ContainsKey($k)) { $orfasRemovidas.Add($k) }
+            }
+          }
+
+          $blocoTabela = New-Object System.Collections.Generic.List[string]
+          $blocoTabela.Add('<details>')
+          $blocoTabela.Add("<summary>Keys added or changed in this delivery ($totalLinhas)</summary>")
+          $blocoTabela.Add('')
+          foreach ($l in $linhasTabela) { $blocoTabela.Add($l) }
+          if ($totalLinhas -gt 200) { $blocoTabela.Add(''); $blocoTabela.Add("... $($totalLinhas - 200) more keys omitted") }
+          if ($orfasRemovidas.Count -gt 0) {
+            $blocoTabela.Add('')
+            $blocoTabela.Add('Orphan keys removed (absent from EN): ' + (@($orfasRemovidas) -join ', '))
+          }
+          $blocoTabela.Add('')
+          $blocoTabela.Add('</details>')
+          $tabelaBloco = $blocoTabela -join "`n"
           $resumoArquivos = ($arquivos | ForEach-Object { "- ``$_``" }) -join "`n"
           $resumoChaves = $porArquivo -join "`n"
           $stat = "**{0}** file(s), **+{1} / -{2}** lines" -f $arquivos.Count, $adds, $dels
@@ -178,6 +252,7 @@ jobs:
             '## Summary', '',
             ("This pull request consolidates the fork pt-BR catalog into ``upstream/cmp-rewrite``. It changes {0} and carries only ``composeApp/src/commonMain/composeResources/values-pt-rBR/``." -f $stat), '',
             'Files changed:', '', $resumoArquivos, '',
+            $tabelaBloco, '',
             '## PR type', '',
             '- [ ] Reproducible bug fix',
             '- [ ] UI glitch/bug fix',
