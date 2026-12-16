@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-16T07:30:03Z",
-  "conteudoHash": "f5526323a214539a86552892c7986ec216134ac1ca0e5e300f8fe6a53f488789",
+  "medidoEm": "2026-12-16T14:49:17Z",
+  "conteudoHash": "d4abf03ccb08aa79e83f94e0bffafe33fbe52c868afda0a27ecf8068b8730639",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -31,20 +31,20 @@
         "oficialAbertas": 0,
         "oficialMescladas": 13
       },
-      "ultimaSincronizacao": "2026-12-15T23:43:55Z"
+      "ultimaSincronizacao": "2026-12-16T07:28:23Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 26,
+      "execucoes": 27,
       "emAndamento": true,
-      "ultimoNumero": 25,
+      "ultimoNumero": 26,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-15T23:43:55Z",
-      "duracaoSegundos": 97,
-      "sucessosConsecutivos": 10,
+      "ultimaEm": "2026-12-16T07:28:23Z",
+      "duracaoSegundos": 107,
+      "sucessosConsecutivos": 11,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-12T18:01:11Z",
       "estado": "verde"
@@ -53,12 +53,12 @@
       "nome": "upstream",
       "execucoes": 30,
       "emAndamento": false,
-      "ultimoNumero": 31,
-      "ultimoEvento": "schedule",
+      "ultimoNumero": 32,
+      "ultimoEvento": "workflow_run",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-16T06:57:12Z",
-      "duracaoSegundos": 17,
-      "sucessosConsecutivos": 6,
+      "ultimaEm": "2026-12-16T07:30:12Z",
+      "duracaoSegundos": 18,
+      "sucessosConsecutivos": 7,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-15T00:25:37Z",
       "estado": "verde"
