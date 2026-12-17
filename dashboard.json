@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-17T10:28:44Z",
-  "conteudoHash": "f2276fac6fe8dba249b0285c56558f0313c181dc2cd5bdd19b7a741a65372c55",
+  "medidoEm": "2026-12-17T19:59:56Z",
+  "conteudoHash": "7a7a32df3dc41695e0cc367c062fc5c7df57f055a58d1c9bc82e142449ee28c4",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -26,25 +26,25 @@
         "arquivos": 10
       },
       "prs": {
-        "forkAbertas": 0,
+        "forkAbertas": 1,
         "forkMescladas": 16,
         "oficialAbertas": 1,
         "oficialMescladas": 13
       },
-      "ultimaSincronizacao": "2026-12-16T22:46:24Z"
+      "ultimaSincronizacao": "2026-12-17T10:27:27Z"
     }
   ],
   "esteira": {
     "sync": {
       "nome": "sync",
-      "execucoes": 29,
+      "execucoes": 30,
       "emAndamento": true,
-      "ultimoNumero": 28,
+      "ultimoNumero": 29,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-16T22:46:24Z",
-      "duracaoSegundos": 128,
-      "sucessosConsecutivos": 13,
+      "ultimaEm": "2026-12-17T10:27:27Z",
+      "duracaoSegundos": 83,
+      "sucessosConsecutivos": 14,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-12T18:01:11Z",
       "estado": "verde"
@@ -53,26 +53,26 @@
       "nome": "upstream",
       "execucoes": 30,
       "emAndamento": false,
-      "ultimoNumero": 37,
+      "ultimoNumero": 40,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-17T05:42:03Z",
-      "duracaoSegundos": 46,
-      "sucessosConsecutivos": 12,
+      "ultimaEm": "2026-12-17T18:21:48Z",
+      "duracaoSegundos": 68,
+      "sucessosConsecutivos": 15,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-15T00:25:37Z",
       "estado": "verde"
     },
     "watchdog": {
       "nome": "watchdog",
-      "execucoes": 11,
+      "execucoes": 12,
       "emAndamento": false,
-      "ultimoNumero": 11,
+      "ultimoNumero": 12,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-16T22:59:15Z",
-      "duracaoSegundos": 14,
-      "sucessosConsecutivos": 9,
+      "ultimaEm": "2026-12-17T10:53:23Z",
+      "duracaoSegundos": 12,
+      "sucessosConsecutivos": 10,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-12T04:03:55Z",
       "estado": "verde"
