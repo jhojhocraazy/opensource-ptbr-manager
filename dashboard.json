@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-17T19:59:56Z",
-  "conteudoHash": "7a7a32df3dc41695e0cc367c062fc5c7df57f055a58d1c9bc82e142449ee28c4",
+  "medidoEm": "2026-12-18T10:00:15Z",
+  "conteudoHash": "42acf2e7d5104a2c329e2d8be3374826069f13a181651b69ba091932faf6a415",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -31,7 +31,7 @@
         "oficialAbertas": 1,
         "oficialMescladas": 13
       },
-      "ultimaSincronizacao": "2026-12-17T10:27:27Z"
+      "ultimaSincronizacao": "2026-12-17T19:58:24Z"
     }
   ],
   "esteira": {
@@ -39,12 +39,12 @@
       "nome": "sync",
       "execucoes": 30,
       "emAndamento": true,
-      "ultimoNumero": 29,
+      "ultimoNumero": 30,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-17T10:27:27Z",
-      "duracaoSegundos": 83,
-      "sucessosConsecutivos": 14,
+      "ultimaEm": "2026-12-17T19:58:24Z",
+      "duracaoSegundos": 99,
+      "sucessosConsecutivos": 15,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-12T18:01:11Z",
       "estado": "verde"
@@ -53,26 +53,26 @@
       "nome": "upstream",
       "execucoes": 30,
       "emAndamento": false,
-      "ultimoNumero": 40,
+      "ultimoNumero": 44,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-17T18:21:48Z",
-      "duracaoSegundos": 68,
-      "sucessosConsecutivos": 15,
+      "ultimaEm": "2026-12-18T08:08:05Z",
+      "duracaoSegundos": 21,
+      "sucessosConsecutivos": 19,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-15T00:25:37Z",
       "estado": "verde"
     },
     "watchdog": {
       "nome": "watchdog",
-      "execucoes": 12,
+      "execucoes": 13,
       "emAndamento": false,
-      "ultimoNumero": 12,
+      "ultimoNumero": 13,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-17T10:53:23Z",
-      "duracaoSegundos": 12,
-      "sucessosConsecutivos": 10,
+      "ultimaEm": "2026-12-17T20:27:46Z",
+      "duracaoSegundos": 26,
+      "sucessosConsecutivos": 11,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-12T04:03:55Z",
       "estado": "verde"
