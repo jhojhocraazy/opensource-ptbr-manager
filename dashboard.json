@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-20T09:42:44Z",
-  "conteudoHash": "950fac9e5f68afae88a98ac1fb978ac820d7da9757fe8eff78e5bc28fde04b2c",
+  "medidoEm": "2026-12-20T19:36:52Z",
+  "conteudoHash": "4faa45992fd00f7393fad85135f0e656fac3fefcca1a0a7832912fecedaae794",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -16,22 +16,22 @@
       "upstream": "NuvioMedia/NuvioMobile",
       "branch": "cmp-rewrite",
       "forkCommit": "7485b67db02272fb679551b6c34bfd419767ece6",
-      "upstreamCommit": "451f164b350b9d0151ae31ec078661b47876b1e6",
+      "upstreamCommit": "172b5c21239f42b8a5ec3954d966e3bb38db7699",
       "chaves": {
-        "en": 3363,
+        "en": 3384,
         "traduzidas": 3363,
-        "cobertura": 100.0,
-        "lacunas": 0,
+        "cobertura": 99.4,
+        "lacunas": 21,
         "orfas": 0,
         "arquivos": 10
       },
       "prs": {
-        "forkAbertas": 0,
+        "forkAbertas": 1,
         "forkMescladas": 17,
-        "oficialAbertas": 1,
-        "oficialMescladas": 14
+        "oficialAbertas": 0,
+        "oficialMescladas": 15
       },
-      "ultimaSincronizacao": "2026-12-19T19:18:22Z"
+      "ultimaSincronizacao": "2026-12-20T09:41:34Z"
     }
   ],
   "esteira": {
@@ -39,12 +39,12 @@
       "nome": "sync",
       "execucoes": 30,
       "emAndamento": true,
-      "ultimoNumero": 34,
+      "ultimoNumero": 35,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-19T19:18:22Z",
-      "duracaoSegundos": 70,
-      "sucessosConsecutivos": 2,
+      "ultimaEm": "2026-12-20T09:41:34Z",
+      "duracaoSegundos": 77,
+      "sucessosConsecutivos": 3,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-18T20:03:24Z",
       "estado": "verde"
@@ -53,26 +53,26 @@
       "nome": "upstream",
       "execucoes": 30,
       "emAndamento": false,
-      "ultimoNumero": 58,
+      "ultimoNumero": 61,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-20T07:57:50Z",
-      "duracaoSegundos": 38,
-      "sucessosConsecutivos": 10,
+      "ultimaEm": "2026-12-20T19:16:24Z",
+      "duracaoSegundos": 36,
+      "sucessosConsecutivos": 13,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": null,
       "estado": "verde"
     },
     "watchdog": {
       "nome": "watchdog",
-      "execucoes": 17,
+      "execucoes": 18,
       "emAndamento": false,
-      "ultimoNumero": 17,
+      "ultimoNumero": 18,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-19T19:43:40Z",
-      "duracaoSegundos": 12,
-      "sucessosConsecutivos": 15,
+      "ultimaEm": "2026-12-20T10:00:22Z",
+      "duracaoSegundos": 14,
+      "sucessosConsecutivos": 16,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-12T04:03:55Z",
       "estado": "verde"
