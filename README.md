@@ -10,7 +10,7 @@ fila de revisão zera.
 <!-- PLACAR:INICIO -->
 | Projeto | Idioma | Chaves | Cobertura | Lacunas | Órfãs | PRs abertas (oficial) | PRs mescladas (oficial) | Última sync | Saúde |
 |---|---|---|---|---|---|---|---|---|---|
-| NuvioMobile | pt-BR | 3.450 / 3.450 | 100,0% | 0 | 0 | 0 | 16 | 2026-12-28 09:18 GMT-3 | 🟢 verde (ok) |
+| NuvioMobile | pt-BR | 3.450 / 3.450 | 100,0% | 0 | 0 | 0 | 17 | 2026-12-28 21:17 GMT-3 | 🟢 verde (ok) |
 <!-- PLACAR:FIM -->
 
 ## Como a régua mede
@@ -58,10 +58,10 @@ cada hora** é um desses períodos e que jobs enfileirados podem ser descartados
 isso nenhum cron roda no minuto `:00`.
 
 <!-- ESTEIRA:INICIO -->
-- `sync`: execução #51 via `schedule` — **sucesso** — 97s — 2026-12-28 09:18 GMT-3
-- `upstream`: execução #107 via `schedule` — **sucesso** — 17s — 2026-12-28 13:24 GMT-3
-- `watchdog`: execução #34 via `schedule` — **sucesso** — 12s — 2026-12-28 09:56 GMT-3
-- Sucessos consecutivos do `sync`: **19**
+- `sync`: execução #52 via `schedule` — **sucesso** — 88s — 2026-12-28 21:17 GMT-3
+- `upstream`: execução #110 via `schedule` — **sucesso** — 37s — 2026-12-29 05:14 GMT-3
+- `watchdog`: execução #35 via `schedule` — **sucesso** — 19s — 2026-12-28 21:34 GMT-3
+- Sucessos consecutivos do `sync`: **20**
 - Última falha registrada: 2026-12-18 17:03 GMT-3
 - Fila `i18n-batch` aberta no fork: **0** PR(s)
 - Execução em andamento durante a medição: `sync`
