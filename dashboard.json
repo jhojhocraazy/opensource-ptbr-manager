@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-30T11:12:31Z",
-  "conteudoHash": "859b30f20cd0f3489bdbf3a09e11722f1462d5180590d3da86b341075210076a",
+  "medidoEm": "2026-12-30T21:41:16Z",
+  "conteudoHash": "158ac46a3260549ebae30e93be0c3e4fd1152094cd7358d5e1a84fc1edd35ae1",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -31,7 +31,7 @@
         "oficialAbertas": 0,
         "oficialMescladas": 17
       },
-      "ultimaSincronizacao": "2026-12-29T21:55:13Z"
+      "ultimaSincronizacao": "2026-12-30T11:11:17Z"
     }
   ],
   "esteira": {
@@ -39,12 +39,12 @@
       "nome": "sync",
       "execucoes": 30,
       "emAndamento": true,
-      "ultimoNumero": 54,
+      "ultimoNumero": 55,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-29T21:55:13Z",
-      "duracaoSegundos": 89,
-      "sucessosConsecutivos": 22,
+      "ultimaEm": "2026-12-30T11:11:17Z",
+      "duracaoSegundos": 81,
+      "sucessosConsecutivos": 23,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-18T20:03:24Z",
       "estado": "verde"
@@ -53,11 +53,11 @@
       "nome": "upstream",
       "execucoes": 30,
       "emAndamento": false,
-      "ultimoNumero": 115,
+      "ultimoNumero": 118,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-30T03:28:15Z",
-      "duracaoSegundos": 39,
+      "ultimaEm": "2026-12-30T19:26:39Z",
+      "duracaoSegundos": 43,
       "sucessosConsecutivos": 30,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": null,
@@ -67,10 +67,10 @@
       "nome": "watchdog",
       "execucoes": 30,
       "emAndamento": false,
-      "ultimoNumero": 37,
+      "ultimoNumero": 38,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-29T22:07:25Z",
+      "ultimaEm": "2026-12-30T11:44:14Z",
       "duracaoSegundos": 13,
       "sucessosConsecutivos": 30,
       "falhasConsecutivas": 0,
