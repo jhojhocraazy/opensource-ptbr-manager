@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "medidoEm": "2026-12-30T21:41:16Z",
-  "conteudoHash": "158ac46a3260549ebae30e93be0c3e4fd1152094cd7358d5e1a84fc1edd35ae1",
+  "medidoEm": "2026-12-31T11:30:03Z",
+  "conteudoHash": "d3e808ae3739abbb4b0175f888045429f7a47fcb695099ee432d1d13142257eb",
   "regua": "chaves_EN_presentes_em_ptBR / chaves_EN (EN do upstream vivo x catalogo pt-BR do fork)",
   "fonte": "sync-check.ps1 -ReadOnly -Json + gh api",
   "manager": "jhojhocraazy/opensource-ptbr-manager",
@@ -16,7 +16,7 @@
       "upstream": "NuvioMedia/NuvioMobile",
       "branch": "cmp-rewrite",
       "forkCommit": "5d87c91d4af3c866602f6e36e203890857846bcb",
-      "upstreamCommit": "ca6a1f1c10e21b6238bf552b2ef2a762b1099e76",
+      "upstreamCommit": "e21694a9e3ae60aa7192f3d899908c7dddf0ebff",
       "chaves": {
         "en": 3450,
         "traduzidas": 3450,
@@ -31,7 +31,7 @@
         "oficialAbertas": 0,
         "oficialMescladas": 17
       },
-      "ultimaSincronizacao": "2026-12-30T11:11:17Z"
+      "ultimaSincronizacao": "2026-12-30T21:40:02Z"
     }
   ],
   "esteira": {
@@ -39,12 +39,12 @@
       "nome": "sync",
       "execucoes": 30,
       "emAndamento": true,
-      "ultimoNumero": 55,
+      "ultimoNumero": 56,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-30T11:11:17Z",
-      "duracaoSegundos": 81,
-      "sucessosConsecutivos": 23,
+      "ultimaEm": "2026-12-30T21:40:02Z",
+      "duracaoSegundos": 82,
+      "sucessosConsecutivos": 24,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": "2026-12-18T20:03:24Z",
       "estado": "verde"
@@ -53,11 +53,11 @@
       "nome": "upstream",
       "execucoes": 30,
       "emAndamento": false,
-      "ultimoNumero": 118,
+      "ultimoNumero": 121,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-30T19:26:39Z",
-      "duracaoSegundos": 43,
+      "ultimaEm": "2026-12-31T07:54:18Z",
+      "duracaoSegundos": 34,
       "sucessosConsecutivos": 30,
       "falhasConsecutivas": 0,
       "ultimaFalhaEm": null,
@@ -67,10 +67,10 @@
       "nome": "watchdog",
       "execucoes": 30,
       "emAndamento": false,
-      "ultimoNumero": 38,
+      "ultimoNumero": 39,
       "ultimoEvento": "schedule",
       "ultimoStatus": "success",
-      "ultimaEm": "2026-12-30T11:44:14Z",
+      "ultimaEm": "2026-12-30T21:57:36Z",
       "duracaoSegundos": 13,
       "sucessosConsecutivos": 30,
       "falhasConsecutivas": 0,
